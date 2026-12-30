@@ -4,6 +4,7 @@ A D&D 5e (2014 rules) character sheet for bards, made for an iPad at the table. 
 
 - `index.html`, `app.css`, `app.js`: the app. `rules.js`: the calculations, tested by `node test.mjs`.
 - `spells.json`: the 319 spells of the System Reference Document 5.1.
+- `more.json`: bard spells and feats from other books, as short summaries in our own words, never the books' text.
 - `sw.js`: offline use. A change shows up the second time the app is opened.
 - `private/` (not in git): the character file. Never commit it: it holds rulebook text and personal notes.
 

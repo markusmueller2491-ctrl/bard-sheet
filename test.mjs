@@ -67,6 +67,17 @@ C.abilities.cha = 20; R.levelUp(C, { hp: 'avg' }); R.levelUp(C, { hp: 'avg', exp
 assert.equal(C.skills.stealth, 2); assert.equal(C.abilities.cha, 20);
 assert.equal(R.fill(C, '{bi} {song}'), 'd10 d8'); assert.ok(C.features.some(f => f.id === 'secrets'));
 
+// Feats: fixed bonuses count, and leave with the feat
+const { feats, spells: more } = JSON.parse(readFileSync(new URL('./more.json', import.meta.url), 'utf8'));
+const take = (n, ab = '') => { const c = bard(7), f = feats.find(x => x.name === n); R.levelUp(c, { hp: 'avg', asi: 'feat', feat: n, featText: f.text, featInfo: f, featAb: ab }); return c; };
+const none = bard(8);
+assert.equal(R.hpMax(take('Tough')), R.hpMax(none) + 16); assert.equal(R.initiative(take('Alert')), R.initiative(none) + 5); assert.equal(R.speed(take('Mobile')), 40);
+assert.equal(R.passive(take('Observant'), 'perception'), R.passive(none, 'perception') + 5);
+const con = take('Resilient', 'con'); assert.equal(con.abilities.con, 14); assert.equal(R.save(con, 'con'), 5);
+assert.equal(R.usesMax(con, take('Lucky').features.at(-1)), 3);
+assert.equal(R.meets(none, feats.find(f => f.name === 'Ritual Caster').needs), false); assert.equal(R.meets(none, feats.find(f => f.name === 'Inspiring Leader').needs), true);
+assert.equal(R.spellDice(none, more.find(s => s.name === 'Thunderclap')).dice, '2d6'); assert.equal(R.spellDice(none, more.find(s => s.name === 'Cloud of Daggers'), 4).dice, '8d4');
+
 // Every level can be reached, and gains are listed
 for (let l = 2; l <= 20; l++) assert.ok(Array.isArray(R.gains(C, l)));
 assert.equal(bard(20).level, 20);

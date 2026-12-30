@@ -30,11 +30,14 @@ export const songDie = level => 'd' + (level >= 17 ? 12 : level >= 13 ? 10 : lev
 
 export const abilityMod = (C, a) => mod(C.abilities[a]);
 export const jack = C => C.level >= 2 ? Math.floor(prof(C.level) / 2) : 0;
+// Feats and features can carry fixed bonuses: { fx: { init: 5 } }. Deleting the feat takes the bonus with it.
+export const fx = (C, k) => C.features.reduce((n, f) => n + (+f.fx?.[k] || 0), 0);
 export const save = (C, a) => abilityMod(C, a) + (C.saves.includes(a) ? prof(C.level) : 0);
 export const skill = (C, s) => abilityMod(C, SKILLS[s][1]) + (C.skills[s] ? C.skills[s] * prof(C.level) : jack(C));
-export const passive = (C, s) => 10 + skill(C, s);
-export const initiative = C => abilityMod(C, 'dex') + jack(C);
-export const hpMax = C => Math.max(1, C.hpRolls + abilityMod(C, 'con') * C.level + (C.hpBonus || 0));
+export const passive = (C, s) => 10 + skill(C, s) + (s === 'insight' ? 0 : fx(C, 'passive'));
+export const initiative = C => abilityMod(C, 'dex') + jack(C) + fx(C, 'init');
+export const speed = C => C.speed + fx(C, 'speed');
+export const hpMax = C => Math.max(1, C.hpRolls + abilityMod(C, 'con') * C.level + (C.hpBonus || 0) + fx(C, 'hp') * C.level);
 export const ac = C => C.armor.base + Math.min(abilityMod(C, 'dex'), C.armor.dexMax ?? 99) + (C.armor.bonus || 0);
 export const spellAttack = C => prof(C.level) + abilityMod(C, 'cha');
 export const spellDC = C => 8 + spellAttack(C);
@@ -188,7 +191,12 @@ export function levelUp(C, L) {
     const note = { id: 'asi' + level, kind: 'Feat', level };
     if (L.asi === 'two') { raise(L.a, 2); C.features.push({ ...note, name: 'Ability Score Improvement', text: `Level ${level}: ${ABILITIES[L.a]} +2` }); }
     else if (L.asi === 'split') { raise(L.a, 1); raise(L.b, 1); C.features.push({ ...note, name: 'Ability Score Improvement', text: `Level ${level}: ${ABILITIES[L.a]} +1, ${ABILITIES[L.b]} +1` }); }
-    else if (L.asi === 'feat') { raise(L.featAb, 1); C.features.push({ ...note, name: L.feat || 'Unnamed feat', text: L.featText || '' }); }
+    else if (L.asi === 'feat') {
+      raise(L.featAb, 1);
+      const { raises, needs, save: saves, ...known } = L.featInfo || {};
+      if (saves && L.featAb && !C.saves.includes(L.featAb)) C.saves.push(L.featAb);
+      C.features.push({ ...structuredClone(known), ...note, name: L.feat || 'Unnamed feat', text: L.featText || '' });
+    }
     else C.features.push({ ...note, name: `Level ${level} improvement: still to choose`, text: 'Raise your scores under Edit character, or rename this to the feat you take.' });
   }
   (L.expertise || []).forEach(s => { C.skills[s] = 2; });
@@ -196,6 +204,8 @@ export function levelUp(C, L) {
   C.spells.push(...(L.cantrips || []), ...(L.picks || []));
   C.state.hp += hpMax(C) - before;
 }
+
+export const meets = (C, needs) => !needs || needs.any.some(a => C.abilities[a] >= needs.min);
 
 export const freshState = () => ({ hp: 0, temp: 0, hdUsed: 0, slotsUsed: [], used: {}, inspiration: 0, death: { s: 0, f: 0 }, conditions: [], exhaustion: 0, conc: null, concDC: 0 });
 
