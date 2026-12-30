@@ -155,15 +155,15 @@ export function spendSlot(C, lv, n = 1) {
 
 // What a level brings. `replaces` updates are handled by the {tokens} in the texts.
 export const BARD = [
-  { level: 1, id: 'spellcasting', name: 'Spellcasting', text: 'Charisma is your spellcasting ability (save DC {dc}, attack {atk}). You can cast bard spells you know as rituals if they have the ritual tag, and use an instrument as your focus.' },
-  { level: 1, id: 'bardic', name: 'Bardic Inspiration', action: 'bonus', uses: { max: 'cha', reset: 'long' }, text: 'Give a creature within 60 ft. that can hear you a {bi}. Within 10 minutes it can add the die to one ability check, attack roll or saving throw, after seeing the d20 but before knowing the outcome.' },
-  { level: 2, id: 'jack', name: 'Jack of All Trades', text: 'Add half your proficiency bonus ({jack}) to ability checks that don’t already include it, initiative among them.' },
-  { level: 2, id: 'song', name: 'Song of Rest', text: 'During a short rest, you and allies who hear you regain an extra 1{song} hit points when they spend hit dice.' },
-  { level: 3, id: 'expertise', name: 'Expertise', text: 'Your proficiency bonus is doubled for two chosen skills, and for two more at 10th level.' },
-  { level: 5, id: 'font', name: 'Font of Inspiration', text: 'Bardic Inspiration comes back on a short rest as well as a long one.' },
-  { level: 6, id: 'countercharm', name: 'Countercharm', action: 'action', text: 'Perform until the end of your next turn. You and friendly creatures within 30 ft. that can hear you have advantage on saves against being frightened or charmed.' },
-  { level: 10, id: 'secrets', name: 'Magical Secrets', text: 'Learn two spells from any class. They count as bard spells for you. You learn two more at 14th and at 18th level.' },
-  { level: 20, id: 'superior', name: 'Superior Inspiration', text: 'When you roll initiative with no Bardic Inspiration left, you regain one use.' },
+  { level: 1, id: 'spellcasting', name: 'Spellcasting', text: 'Charisma is your spellcasting ability for your bard spells. Your magic comes from the heart and soul you pour into the performance of your music or oration. You use your Charisma whenever a spell refers to your spellcasting ability. In addition, you use your Charisma modifier when setting the saving throw DC for a bard spell you cast and when making an attack roll with one.\nSpell save DC = 8 + your proficiency bonus + your Charisma modifier = {dc}\nSpell attack modifier = your proficiency bonus + your Charisma modifier = {atk}\nYou can cast any bard spell you know as a ritual if that spell has the ritual tag.\nYou can use a musical instrument as a spellcasting focus for your bard spells.' },
+  { level: 1, id: 'bardic', name: 'Bardic Inspiration', action: 'bonus', uses: { max: 'cha', reset: 'long' }, text: 'You can inspire others through stirring words or music. To do so, you use a bonus action on your turn to choose one creature other than yourself within 60 feet of you who can hear you. That creature gains one Bardic Inspiration die, a {bi}.\nOnce within the next 10 minutes, the creature can roll the die and add the number rolled to one ability check, attack roll, or saving throw it makes. The creature can wait until after it rolls the d20 before deciding to use the Bardic Inspiration die, but must decide before the GM says whether the roll succeeds or fails. Once the Bardic Inspiration die is rolled, it is lost. A creature can have only one Bardic Inspiration die at a time.\nYou can use this feature a number of times equal to your Charisma modifier (a minimum of once). You regain any expended uses when you finish a long rest.\nYour Bardic Inspiration die changes when you reach certain levels in this class. The die becomes a d8 at 5th level, a d10 at 10th level, and a d12 at 15th level.' },
+  { level: 2, id: 'jack', name: 'Jack of All Trades', text: 'Starting at 2nd level, you can add half your proficiency bonus, rounded down, to any ability check you make that doesn’t already include your proficiency bonus.' },
+  { level: 2, id: 'song', name: 'Song of Rest', text: 'Beginning at 2nd level, you can use soothing music or oration to help revitalize your wounded allies during a short rest. If you or any friendly creatures who can hear your performance regain hit points at the end of the short rest by spending one or more Hit Dice, each of those creatures regains an extra 1{song} hit points.\nThe extra hit points increase when you reach certain levels in this class: to 1d8 at 9th level, to 1d10 at 13th level, and to 1d12 at 17th level.' },
+  { level: 3, id: 'expertise', name: 'Expertise', text: 'At 3rd level, choose two of your skill proficiencies. Your proficiency bonus is doubled for any ability check you make that uses either of the chosen proficiencies.\nAt 10th level, you can choose another two skill proficiencies to gain this benefit.' },
+  { level: 5, id: 'font', name: 'Font of Inspiration', text: 'Beginning when you reach 5th level, you regain all of your expended uses of Bardic Inspiration when you finish a short or long rest.' },
+  { level: 6, id: 'countercharm', name: 'Countercharm', action: 'action', text: 'At 6th level, you gain the ability to use musical notes or words of power to disrupt mind-influencing effects. As an action, you can start a performance that lasts until the end of your next turn. During that time, you and any friendly creatures within 30 feet of you have advantage on saving throws against being frightened or charmed. A creature must be able to hear you to gain this benefit. The performance ends early if you are incapacitated or silenced or if you voluntarily end it (no action required).' },
+  { level: 10, id: 'secrets', name: 'Magical Secrets', text: 'By 10th level, you have plundered magical knowledge from a wide spectrum of disciplines. Choose two spells from any class, including this one. A spell you choose must be of a level you can cast, as shown on the Bard table, or a cantrip.\nThe chosen spells count as bard spells for you and are included in the number in the Spells Known column of the Bard table.\nYou learn two additional spells from any class at 14th level and again at 18th level.' },
+  { level: 20, id: 'superior', name: 'Superior Inspiration', text: 'At 20th level, when you roll initiative and have no uses of Bardic Inspiration left, you regain one use.' },
 ];
 export function gains(C, level) {
   const out = BARD.filter(f => f.level === level).concat((C.future || []).filter(f => f.level === level)).map(f => f.name);
@@ -222,6 +222,16 @@ export function blankBard() {
 }
 
 // A file from outside: reject what is not a sheet, fill what is missing, force the numbers to be numbers.
+// The private file made by tools/make-rulebook.mjs. Returns null for any other file.
+export function readBook(text) {
+  const d = JSON.parse(text); if (d?.format !== 'bard-rulebook') return null;
+  if (!Array.isArray(d.spells) || !Array.isArray(d.feats)) throw new Error('The rulebook file is damaged.');
+  const str = o => Object.fromEntries(['name', 'school', 'time', 'range', 'comps', 'dur', 'text', 'source'].filter(k => k in o).map(k => [k, String(o[k])]));
+  const spells = d.spells.filter(s => s?.name).map(s => ({ ...str(s), level: Math.min(9, Math.max(0, +s.level || 0)), conc: !!s.conc, ritual: !!s.ritual, classes: Array.isArray(s.classes) ? s.classes.map(String) : [], ...(s.check ? { check: true } : {}) }));
+  const abil = a => (Array.isArray(a) ? a : []).filter(x => x in ABILITIES);
+  const feats = d.feats.filter(f => f?.name).map(f => ({ ...str(f), ...(f.raises ? { raises: abil(f.raises) } : {}), ...(f.needs ? { needs: { any: abil(f.needs.any), min: +f.needs.min || 0 } } : {}) }));
+  return { format: d.format, spells, feats };
+}
 export function readSheet(text) {
   const d = JSON.parse(text);
   if (d?.format !== 'bard-sheet' || !d.abilities) throw new Error('This is not a character file from this app.');

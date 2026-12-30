@@ -53,9 +53,9 @@ function rail() {
     <div class="vit"><div><b>${R.ac(C)}</b><small>Armor class</small></div>${btn('init', '', `<b>${R.sign(R.initiative(C))}</b><small>Initiative</small>`, '')}<div><b>${R.speed(C)}</b><small>Speed, ft.</small></div>
     <div><b>${R.spellDC(C)}</b><small>Spell save DC</small></div>${btn('spellAtk', 'Spell attack', `<b>${R.sign(R.spellAttack(C))}</b><small>Spell attack</small>`, '')}<div><b>${R.sign(R.prof(C.level))}</b><small>Proficiency</small></div></div>
     </div><div>
-    ${bardic ? `<div class="pool cb"><span>Bardic Inspiration <b>${R.inspirationDie(C.level)}</b></span>${pips('use', 'bardic', usesLeft(bardic), R.usesMax(C, bardic), 'Bardic Inspiration')}</div>` : ''}
-    ${slots.map((n, i) => `<div class="pool c${i + 1}"><span>${R.ORD[i + 1]} slots</span>${pips('slot', i + 1, R.slotsLeft(C, i + 1), n, R.ORD[i + 1] + '-level slot')}</div>`).join('')}
-    <div class="pool"><span>Hit dice d8</span><span>${C.level - S.hdUsed} of ${C.level} left</span></div>
+    ${bardic ? `<div class="pool"><span>Bardic Inspiration <b>${R.inspirationDie(C.level)}</b></span>${pips('use', 'bardic', usesLeft(bardic), R.usesMax(C, bardic), 'Bardic Inspiration')}</div>` : ''}
+    ${slots.map((n, i) => `<div class="pool"><span>${R.ORD[i + 1]} slots</span>${pips('slot', i + 1, R.slotsLeft(C, i + 1), n, R.ORD[i + 1] + '-level slot')}</div>`).join('')}
+    <div class="pool"><span>Hit dice <b>d8</b></span><span class="step">${btn('hd', -1, '−', 'link', `aria-label="One hit die less"${S.hdUsed >= C.level ? ' disabled' : ''}`)}<b>${C.level - S.hdUsed}</b><span class="soft">&nbsp;of ${C.level}</span>${btn('hd', 1, '+', 'link', `aria-label="One hit die more"${S.hdUsed ? '' : ' disabled'}`)}</span></div>
     ${btn('conds', '', S.conditions.length || S.exhaustion ? esc([...S.conditions, S.exhaustion ? 'Exhaustion ' + S.exhaustion : ''].filter(Boolean).join(', ')) : 'Conditions: none', 'link flush')}
   </div></aside>`;
 }
@@ -71,8 +71,8 @@ const TIMES = [['action', 'Action', /^1 action/i], ['bonus', 'Bonus action', /^1
 function play() {
   const skills = Object.keys(R.SKILLS);
   const skillLine = s => line('skill', s, R.SKILLS[s][0], R.sign(R.skill(C, s)), { prof: C.skills[s], note: C.skills[s] === 2 ? 'expert' : '' });
-  return `<div class="bunting">${Object.entries(R.ABILITIES).map(([a, n], i) => `<div>
-      ${btn('check', a, `<small>${n}</small><b>${R.sign(R.abilityMod(C, a))}</b><small>${C.abilities[a]}</small>`, 'flag ' + ['c4', 'cb', 'c1', 'c2', 'c3', 'c4'][i], `aria-label="Roll a ${n} check"`)}
+  return `<div class="bunting">${Object.entries(R.ABILITIES).map(([a, n]) => `<div>
+      ${btn('check', a, `<small>${n}</small><b>${R.sign(R.abilityMod(C, a))}</b><small>${C.abilities[a]}</small>`, 'flag', `aria-label="Roll a ${n} check"`)}
       ${btn('save', a, `Save <b>${R.sign(R.save(C, a))}</b>`, 'sv' + (C.saves.includes(a) ? ' prof' : ''), `aria-label="Roll a ${n} save"`)}</div>`).join('')}</div>
   <div class="cols"><div>
     <h2>Skills</h2>${skills.map(skillLine).join('')}
@@ -102,10 +102,10 @@ function featureRow(f) {
 
 function spellFacts(s) {
   const save = R.spellSave(s), d = R.spellDice(C, s);
-  return [s.time, s.range, save && s.level >= 0 ? `${save} save DC ${R.spellDC(C)}` : '', d ? `${d.dice}${d.kind ? ' ' + d.kind : ''}` : ''].filter(Boolean).map(esc).join(', ');
+  return [String(s.time || '').split(', which')[0], s.range, save && s.level >= 0 ? `${save} save DC ${R.spellDC(C)}` : '', d ? `${d.dice}${d.kind ? ' ' + d.kind : ''}` : ''].filter(Boolean).map(esc).join(', ');
 }
 function spellBody(s) {
-  return `<p class="soft">${[`${s.level ? R.ORD[s.level] + '-level ' : ''}${s.school || ''}${s.level ? '' : ' cantrip'}`, s.comps, s.dur, s.source].filter(Boolean).map(esc).join('. ')}</p><p class="pre">${esc(s.text)}</p>`;
+  return `<p class="soft">${[`${s.level ? R.ORD[s.level] + '-level ' : ''}${s.school || ''}${s.level ? '' : ' cantrip'}`, /, which/.test(s.time) ? s.time : '', s.comps, s.dur, s.source].filter(Boolean).map(esc).join('. ')}</p>${s.check ? `<p class="alert">Parts of this were hard to read in the scan. Compare it with ${esc(s.source)}.</p>` : ''}<p class="pre">${esc(s.text)}</p>`;
 }
 function spellRow(s) {
   const id = 's:' + s.name, isOpen = open.has(id), i = C.spells.indexOf(s), dice = R.spellDice(C, s);
@@ -115,14 +115,14 @@ function spellRow(s) {
   return `<div class="item"><div class="head">${btn('open', id, `${esc(s.name)}${concWord(s)}${s.ritual ? '<span class="tag">ritual</span>' : ''}${s.extra ? '<span class="tag">extra</span>' : ''}<small>${spellFacts(s)}</small>`, 'open', `aria-expanded="${isOpen}"`)}${cast}</div>
     ${isOpen ? `<div class="body">${s.level ? `<div class="row">${levels.map(l => btn('cast', `${i}|${l}`, `Cast at ${R.ORD[l]}${dice && l > s.level && R.spellDice(C, s, l).dice !== dice.dice ? `: ${R.spellDice(C, s, l).dice}` : ''}`, 'btn' + (l === s.level ? ' main' : ''), R.slotsLeft(C, l) > 0 ? '' : 'disabled')).join('')}${s.ritual ? btn('cast', `${i}|r`, 'As a ritual, no slot') : ''}</div>` : ''}
       ${R.spellHasAttack(s) ? `<div class="row">${btn('spellAtk', s.name, `Attack ${R.sign(R.spellAttack(C))}`)}</div>` : ''}
-      ${spellBody(s)}<div class="row">${btn('editSpell', i, 'Edit', 'link flush')}</div></div>` : ''}</div>`;
+      ${spellBody(s)}<div class="row">${btn('editSpell', i, 'Edit')}${btn('dropSpell', i, 'Remove from my spells', 'btn hurt')}</div></div>` : ''}</div>`;
 }
 const FILTERS = { all: ['All', () => true], action: ['Action', s => /^1 action/i.test(s.time)], bonus: ['Bonus action', s => /^1 bonus/i.test(s.time)], free: ['No concentration', s => !s.conc], ritual: ['Ritual', s => s.ritual] };
 function spells() {
   const list = C.spells.filter(FILTERS[filter][1]), k = R.known(C), km = R.spellsKnownMax(C.level), c = R.cantrips(C), cm = R.cantripsMax(C.level);
   return `<div class="row">${Object.entries(FILTERS).map(([f, [n]]) => btn('filter', f, n, 'btn mini' + (filter === f ? ' on' : ''), `aria-pressed="${filter === f}"`)).join('')}<span class="grow"></span>${btn('addSpell', '', 'Add a spell')}</div>
     <p class="soft t8">${k} of ${km} spells known, ${c} of ${cm} cantrips.${k < km || c < cm ? ' <b>You can still pick more.</b>' : ''}</p>
-    ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(l => { const s = list.filter(x => x.level === l).sort(byLevel); return s.length ? `<h2 class="c${l}">${l ? R.ORD[l] + ' level' : 'Cantrips'}<span class="aside">${l ? `${R.slotsLeft(C, l)} of ${R.slotsMax(C.level)[l - 1] || 0} slots left` : 'No slot needed'}</span></h2>${s.map(spellRow).join('')}` : ''; }).join('') || '<p class="t16">No spells here yet.</p>'}`;
+    ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(l => { const s = list.filter(x => x.level === l).sort(byLevel); return s.length ? `<h2>${l ? R.ORD[l] + ' level' : 'Cantrips'}<span class="aside">${l ? `${R.slotsLeft(C, l)} of ${R.slotsMax(C.level)[l - 1] || 0} slots left` : 'No slot needed'}</span></h2>${s.map(spellRow).join('')}` : ''; }).join('') || '<p class="t16">No spells here yet.</p>'}`;
 }
 function features() {
   const kinds = [...new Set(C.features.map(f => f.kind || 'Other'))];
@@ -152,7 +152,7 @@ function render() {
     $('#app').innerHTML = `<main class="welcome"><h1>Bard Sheet</h1><p>A character sheet for the table: hit points, spells, rests and new levels. It works without internet, and your character stays on this device.</p>
       <div class="row">${btn('import', '', 'Open a character file', 'btn main')}${btn('blank', '', 'Start a new bard')}</div></main>`;
   } else {
-    $('#app').innerHTML = `<div class="sheet t-${tab}">${header()}<div class="page">${rail()}<main>${{ play, spells, features, gear, story }[tab]()}</main></div></div>`;
+    $('#app').innerHTML = `<div class="sheet">${header()}<div class="page">${rail()}<main>${{ play, spells, features, gear, story }[tab]()}</main></div></div>`;
   }
   renderTray();
   if (view && $('#dlg').open && view.live) drawDialog();
@@ -204,21 +204,16 @@ const restView = () => {
     <div class="end">${btn('longRest', '', 'Finish a long rest', 'btn main')}</div>`;
 };
 
-const CONDITIONS = {
-  Blinded: 'You can’t see. Attacks against you have advantage, yours have disadvantage.', Charmed: 'You can’t attack the charmer, who has advantage on social checks with you.', Deafened: 'You can’t hear.',
-  Frightened: 'Disadvantage on checks and attacks while you see the source. You can’t move closer to it.', Grappled: 'Your speed is 0.', Incapacitated: 'No actions or reactions. Concentration ends.',
-  Invisible: 'Attacks against you have disadvantage, yours have advantage.', Paralyzed: 'Incapacitated, can’t move or speak. You fail Strength and Dexterity saves. Hits from within 5 ft. are critical.',
-  Petrified: 'Turned to stone: incapacitated, resistant to all damage.', Poisoned: 'Disadvantage on attacks and ability checks.', Prone: 'You crawl. Your attacks have disadvantage. Attacks from within 5 ft. have advantage, others disadvantage.',
-  Restrained: 'Speed 0. Your attacks and Dexterity saves have disadvantage, attacks against you have advantage.', Stunned: 'Incapacitated, can’t move. You fail Strength and Dexterity saves. Attacks against you have advantage.', Unconscious: 'Incapacitated, prone and unaware. Hits from within 5 ft. are critical.',
-};
+let CONDITIONS = {}, BOOK = null;
 const EXHAUST = ['None', 'Disadvantage on ability checks', 'Speed halved', 'Disadvantage on attacks and saves', 'Hit point maximum halved', 'Speed 0', 'Death'];
-const condView = () => `${Object.entries(CONDITIONS).map(([n, t]) => { const on = C.state.conditions.includes(n); return `<div class="item"><div class="head"><div class="grow"><h3>${n}</h3><span class="soft">${t}</span></div>${btn('cond', n, on ? 'Active' : 'Set', 'btn' + (on ? ' on' : ''), `aria-pressed="${on}" aria-label="${n}"`)}</div></div>`; }).join('')}
+const condView = () => `${Object.entries(CONDITIONS).map(([n, t]) => { const on = C.state.conditions.includes(n); return `<div class="item"><div class="head"><div class="grow"><h3>${n}</h3><p class="soft pre">${esc(t)}</p></div>${btn('cond', n, on ? 'Active' : 'Set', 'btn' + (on ? ' on' : ''), `aria-pressed="${on}" aria-label="${n}"`)}</div></div>`; }).join('')}
   <div class="item"><div class="head"><div class="grow"><h3>Exhaustion ${C.state.exhaustion}</h3><span class="soft">${EXHAUST[C.state.exhaustion]}${C.state.exhaustion > 1 ? ', and everything before it' : ''}</span></div>${btn('exhaust', -1, 'Less')}${btn('exhaust', 1, 'More')}</div></div>`;
 
 const menuView = () => `<div class="item"><div class="head"><div class="grow"><h3>Level up</h3><span class="soft">${C.level < 20 ? `Go from level ${C.level} to ${C.level + 1}` : 'Level 20, the highest there is'}</span></div>${btn('level', '', 'Start', 'btn main', C.level < 20 ? '' : 'disabled')}</div></div>
   <div class="item"><div class="head"><div class="grow"><h3>Edit character</h3><span class="soft">Scores, skills, armor, hit points, descriptions</span></div>${btn('edit', '', 'Open')}</div></div>
   <div class="item"><div class="head"><div class="grow"><h3>Save a copy</h3><span class="soft">${store.get('copied') ? 'Last copy: ' + esc(new Date(store.get('copied')).toLocaleDateString()) : 'No copy saved yet. The sheet lives only on this device.'}</span></div>${btn('export', '', 'Save')}</div></div>
   <div class="item"><div class="head"><div class="grow"><h3>Open a character file</h3><span class="soft">Replaces ${esc(C.name)} here. Undo brings the old sheet back.</span></div>${btn('import', '', 'Open')}</div></div>
+  <div class="item"><div class="head"><div class="grow"><h3>Rulebook file</h3><span class="soft">${BOOK ? `${BOOK.spells.length} spells and ${BOOK.feats.length} feats from your books, kept on this device` : 'Not opened yet. It adds the spells and feats from your own books.'}</span></div>${btn('import', '', BOOK ? 'Replace' : 'Open')}</div></div>
   <p class="soft small t16">Includes material from the System Reference Document 5.1 by Wizards of the Coast LLC, available under the <a href="https://creativecommons.org/licenses/by/4.0/legalcode">Creative Commons Attribution 4.0 License</a>. Unofficial, not endorsed by Wizards of the Coast. Typeface: EB Garamond, SIL Open Font License.</p>`;
 
 /* Spell picker, used by "Add a spell" and by levelling up */
@@ -233,7 +228,7 @@ function pickList() {
   const q = P.q.toLowerCase(), list = SRD.filter(s => s.level >= P.min && s.level <= P.max && (P.level === '' || s.level === +P.level) && (P.all || s.classes.includes('bard')) && !P.taken.includes(s.name) && (!q || (s.name + ' ' + s.text).toLowerCase().includes(q)));
   list.sort((a, b) => b.name.toLowerCase().includes(q) - a.name.toLowerCase().includes(q) || byLevel(b, a) * (P.min ? 1 : -1) || 0);
   return list.map(s => `<details class="item"><summary class="open">${esc(s.name)}${concWord(s)}<small>${s.level ? R.ORD[s.level] : 'Cantrip'}, ${spellFacts(s)}</small></summary><div class="body"><div class="row">${btn('picked', s.name, 'Choose ' + esc(s.name), 'btn main')}</div>${spellBody(s)}</div></details>`).join('')
-    || `<p>Nothing found. Homebrew and spells of other classes from later books go in with “Write your own”.</p>`;
+    || `<p>Nothing found. ${BOOK ? 'Homebrew goes in with “Write your own”.' : 'Spells outside the open rules appear once you open your rulebook file, under More.'}</p>`;
 }
 const SPELL_FIELDS = [['name', 'Name'], ['level', 'Level', 'select', R.ORD.map((n, i) => [i, n])], ['time', 'Casting time', 'select', ['1 action', '1 bonus action', '1 reaction', '1 minute', '10 minutes', '1 hour'].map(x => [x, x])], ['range', 'Range'], ['dur', 'Duration'], ['comps', 'Components'], ['school', 'School'], ['source', 'Source'],
   ['conc', 'Needs concentration', 'check'], ['ritual', 'Can be a ritual', 'check'], ['extra', 'Extra: doesn’t count toward spells known (a feat, an item)', 'check'], ['text', 'What it does. Dice and saving throws are read from this text.', 'area']];
@@ -252,9 +247,9 @@ const levelView = () => {
     <h3>Hit points</h3>${radio('hp', 'avg', `Take the average: 5 ${R.sign(con)}`)}<div class="row">${radio('hp', 'roll', `Roll a d8 ${R.sign(con)}`)}${L.hp === 'roll' ? `<input data-l="roll" type="number" inputmode="numeric" min="1" max="8" value="${esc(L.roll)}" aria-label="Your d8 roll" placeholder="Your roll" class="own">${btn('hpRoll', '', 'Roll for me')}` : ''}</div>
     ${R.ASI_LEVELS.includes(n) ? `<h3>Improvement</h3>${radio('asi', 'two', 'Raise one score by 2')}${L.asi === 'two' ? `<div class="fields">${abil('a', 'Score')}</div>` : ''}
       ${radio('asi', 'split', 'Raise two scores by 1')}${L.asi === 'split' ? `<div class="fields">${abil('a', 'First')}${abil('b', 'Second')}</div>` : ''}
-      ${radio('asi', 'feat', 'Take a feat')}${L.asi === 'feat' ? `<div class="fields"><label class="f"><span>Feat</span><select data-l="featPick"><option value="">Write my own</option>${FEATS.map(f => `<option ${L.featPick === f.name ? 'selected' : ''}>${f.name}</option>`).join('')}</select></label>
+      ${radio('asi', 'feat', 'Take a feat')}${L.asi === 'feat' ? `<div class="fields"><label class="f"><span>Feat</span><select data-l="featPick"><option value="">Write my own</option>${FEATS.map(f => `<option ${L.featPick === f.name ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select></label>
       ${L.featInfo ? '' : `<label class="f"><span>Its name</span><input data-l="feat" value="${esc(L.feat)}" autocomplete="off"></label>`}${!L.featInfo || L.featInfo.raises ? abil('featAb', L.featInfo ? 'Raises by 1' : 'Score it raises by 1, if any', L.featInfo?.raises) : ''}
-      ${L.featInfo && !R.meets(C, L.featInfo.needs) ? `<p class="alert down wide"><b>${esc(C.name)} doesn’t qualify.</b> ${esc(L.feat)} needs ${L.featInfo.needs.any.map(a => R.ABILITIES[a]).join(' or ')} ${L.featInfo.needs.min}. Ask your DM before you take it.</p>` : ''}<label class="f wide"><span>What it does</span><textarea data-l="featText">${esc(L.featText)}</textarea></label></div><p class="soft">Spells from the feat go in afterwards: Spells, Add a spell, then mark them as extra.</p>` : ''}` : ''}
+      ${L.featInfo && !R.meets(C, L.featInfo.needs) ? `<p class="alert down wide"><b>${esc(C.name)} doesn’t qualify.</b> ${esc(L.feat)} needs ${L.featInfo.needs.any.map(a => R.ABILITIES[a]).join(' or ')} ${L.featInfo.needs.min}. Ask your DM before you take it.</p>` : ''}<label class="f wide"><span>What it does${BOOK ? '' : '. Open your rulebook file under More to fill this in from the book'}</span><textarea data-l="featText">${esc(L.featText)}</textarea></label></div><p class="soft">Spells from the feat go in afterwards: Spells, Add a spell, then mark them as extra.</p>` : ''}` : ''}
     ${R.EXPERTISE_LEVELS.includes(n) ? `<h3>Expertise in two skills</h3><div class="cols">${Object.keys(R.SKILLS).filter(s => C.skills[s] === 1).map(s => `<label class="pick"><input type="checkbox" data-expert="${s}" ${L.expertise.includes(s) ? 'checked' : ''} ${L.expertise.length > 1 && !L.expertise.includes(s) ? 'disabled' : ''}>${R.SKILLS[s][0]}</label>`).join('')}</div>` : ''}
     ${newCan ? `<h3>New cantrip${newCan > 1 ? 's' : ''}: ${L.cantrips.length} of ${newCan}</h3>${chosen('cantrips', L.cantrips)}${L.cantrips.length < newCan ? btn('lpick', 'cantrips', 'Choose a cantrip') : ''}` : ''}
     ${newSpells ? `<h3>New spell${newSpells > 1 ? 's' : ''}: ${L.picks.length} of ${newSpells}</h3><p class="soft">Up to ${R.ORD[top]} level${secrets ? ', from any class' : ''}.</p>${chosen('picks', L.picks)}${L.picks.length < newSpells ? btn('lpick', 'picks', 'Choose a spell') : ''}` : ''}
@@ -296,6 +291,7 @@ const ACT = {
   concEnd: () => commit(`end ${C.state.conc}`, c => { c.state.conc = null; c.state.concDC = 0; }),
   death: a => { const [k, d] = split(a); commit('death save', c => { c.state.death[k] = Math.min(3, Math.max(0, c.state.death[k] + +d)); }); },
   deathRoll: () => { const r = d20('Death save', 0); commit('death save', c => R.deathSave(c, r.natural)); },
+  hd: a => commit('hit dice', c => { c.state.hdUsed = Math.min(c.level, Math.max(0, c.state.hdUsed - a)); }),
   slot: a => { const [l, d] = split(a); commit(`${R.ORD[l]}-level slot`, c => R.spendSlot(c, +l, -d)); },
   use: a => { const [id, d] = split(a); commit(feature(id).name, c => { c.state.used[id] = Math.max(0, (c.state.used[id] || 0) - d); }); },
   spend: a => { const f = feature(a), pool = f.spends || a; if (f.roll) { const r = R.rollDice(R.fill(C, f.roll)); say(r.total, f.name, r.detail); } else say(R.inspirationDie(C.level), f.name, 'Give this die to an ally.'); commit(f.name, c => { c.state.used[pool] = (c.state.used[pool] || 0) + 1; }); },
@@ -325,6 +321,7 @@ const ACT = {
   editItem: a => editIn('items', +a, 'item', [['name', 'Name'], ['cat', 'Group'], ['qty', 'How many', 'number'], ['weight', 'Weight each, lb.', 'number'], ['heal', 'Heals, such as 2d4+2'], ['value', 'Value, gp', 'number'], ['notes', 'Notes', 'area']], { name: '', cat: C.items[0]?.cat || 'Equipment', qty: 1, weight: 0 }),
   editStory: a => editIn('story', +a, 'section', [['title', 'Title'], ['text', 'Text', 'area']], { title: '', text: '' }),
   editSpell: a => editIn('spells', +a, 'spell', spellFields(C.spells[a]), {}),
+  dropSpell: a => { const n = C.spells[a].name; say('', `${n} removed`, 'Undo brings it back.'); commit(`remove ${n}`, c => c.spells.splice(a, 1)); },
   editFeature: a => {
     const i = C.features.findIndex(f => f.id === a), f = C.features[i] || {};
     form(i < 0 ? 'Add feature' : 'Edit feature', [['name', 'Name'], ['kind', 'Group'], ['action', 'Takes', 'select', [['', 'No action'], ['action', 'Action'], ['bonus', 'Bonus action'], ['reaction', 'Reaction']]], ['source', 'Source'], ['max', 'Uses', 'select', [['', 'No limit'], ['1', '1'], ['2', '2'], ['3', '3'], ['cha', 'Charisma modifier'], ['prof', 'Proficiency bonus']]], ['reset', 'Uses come back on a', 'select', [['long', 'Long rest'], ['short', 'Short rest']]], ['text', 'What it does', 'area']],
@@ -372,8 +369,10 @@ const ACT = {
 
   blank: () => { C = R.blankBard(); persist(); render(); ACT.edit(); },
   import: () => { const f = Object.assign(document.createElement('input'), { type: 'file' }); f.onchange = async () => {
-    try { const next = R.readSheet(await f.files[0].text()); if ($('#dlg').open) close(); say('', `${next.name} is ready`, 'Saved on this device.'); commit('open a character file', () => { C = next; }); navigator.storage?.persist?.(); }
-    catch (e) { alert(`That file could not be opened. ${e instanceof SyntaxError ? 'It is not a character file from this app.' : e.message}`); }
+    try { const text = await f.files[0].text(), book = R.readBook(text);
+      if (book) { localStorage.setItem('rulebook', JSON.stringify(book)); useBook(book); say('', 'Your rulebook is ready', `${book.spells.length} spells and ${book.feats.length} feats, saved on this device.`); renderTray(); if (view) drawDialog(); navigator.storage?.persist?.(); return; }
+      const next = R.readSheet(text); if ($('#dlg').open) close(); say('', `${next.name} is ready`, 'Saved on this device.'); commit('open a character file', () => { C = next; }); navigator.storage?.persist?.(); }
+    catch (e) { alert(`That file could not be opened. ${e instanceof SyntaxError ? 'It is not a file from this app.' : e.name === 'QuotaExceededError' ? 'This device has no room for it.' : e.message}`); }
   }; f.click(); },
   export: async () => {
     const file = new File([JSON.stringify(C, null, 1)], `${C.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' });
@@ -405,8 +404,14 @@ document.addEventListener('change', e => {
 $('#dlg').addEventListener('close', () => { if (!$('#dlg').open) view = null; });
 
 render();
+let META = [];
+function useBook(book) {
+  BOOK = book; SRD = book.spells;
+  FEATS = book.feats.map(f => ({ ...f, ...META.find(m => m.name === f.name), text: f.text, source: f.source })).sort((a, b) => a.name.localeCompare(b.name));
+}
 Promise.all(['spells.json', 'more.json'].map(f => fetch(f).then(r => r.json()))).then(([srd, more]) => {
   srd.filter(s => more.alsoBard.includes(s.name)).forEach(s => s.classes.push('bard'));
-  SRD = [...srd, ...more.spells]; FEATS = more.feats;
+  SRD = srd; META = FEATS = more.feats; CONDITIONS = more.conditions;
+  const book = store.get('rulebook'); if (book) useBook(R.readBook(book));
 }).catch(() => { say('!', 'The spell list could not be loaded', 'Open the app once with internet.'); renderTray(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
