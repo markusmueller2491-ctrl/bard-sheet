@@ -1,0 +1,79 @@
+// node test.mjs
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as R from './rules.js';
+
+const SRD = JSON.parse(readFileSync(new URL('./spells.json', import.meta.url), 'utf8'));
+const spell = n => structuredClone(SRD.find(s => s.name === n));
+const bard = level => { const C = R.blankBard(); for (let l = 2; l <= level; l++) R.levelUp(C, { hp: 'avg' }); return C; };
+
+// Derived numbers
+let C = bard(7);
+Object.assign(C.abilities, { dex: 16, con: 14, cha: 18, int: 9 });
+C.skills = { persuasion: 2, arcana: 1 };
+C.state.hp = R.hpMax(C);
+assert.equal(R.hpMax(C), 8 + 6 * 5 + 14);
+assert.equal(R.skill(C, 'persuasion'), 10);
+assert.equal(R.skill(C, 'arcana'), 2);
+assert.equal(R.skill(C, 'history'), 0, 'half proficiency');
+assert.equal(R.initiative(C), 4);
+assert.equal(R.spellDC(C), 15);
+assert.deepEqual(R.attack(C, { ability: 'finesse', dice: '1d8', proficient: true }), { hit: 6, damage: '1d8+3' });
+assert.equal(R.attack(C, { ability: 'str', dice: '1', proficient: true }).damage, '0', 'unarmed with a low Strength');
+assert.deepEqual(R.slotsMax(7), [4, 3, 3, 1]);
+
+// Dice
+assert.equal(R.rollDice('2d6+3', { die: () => 4 }).total, 11);
+assert.equal(R.rollDice('2d6+3', { die: () => 4, crit: true }).total, 19, 'a critical doubles dice, not the bonus');
+assert.equal(R.rollDice('1d4-1', { die: () => 1 }).total, 0);
+const seq = (...n) => () => n.shift();
+assert.equal(R.rollD20(5, { mode: 1, die: seq(3, 17) }).total, 22);
+assert.equal(R.rollD20(5, { mode: -1, die: seq(3, 17) }).total, 8);
+assert.equal(R.rollD20(10, { min: 10, die: seq(4) }).total, 20);
+
+// Spells
+assert.equal(R.spellDice(C, spell('Healing Word')).dice, '1d4+4');
+assert.equal(R.spellDice(C, spell('Healing Word'), 3).dice, '3d4+4');
+assert.equal(R.spellDice(C, spell('Vicious Mockery')).dice, '2d4');
+assert.equal(R.spellDice(C, spell('Sleep'), 2).dice, '7d8');
+assert.equal(R.spellSave(spell('Vicious Mockery')), 'WIS');
+
+// Damage, concentration, death
+C.state.conc = 'Invisibility'; C.state.temp = 5;
+R.damage(C, 30);
+assert.deepEqual([C.state.temp, C.state.hp, C.state.concDC], [0, 27, 15]);
+R.damage(C, 27);
+assert.deepEqual([C.state.hp, C.state.conc, C.state.death.f], [0, null, 0]);
+R.damage(C, 1); assert.equal(C.state.death.f, 1);
+R.deathSave(C, 1); assert.equal(C.state.death.f, 3);
+R.heal(C, 4); assert.deepEqual([C.state.hp, C.state.death.f], [4, 0]);
+const D = bard(1); R.damage(D, 99); assert.equal(D.state.death.f, 3, 'massive damage');
+
+// Rests
+C.state.hdUsed = 5; C.state.used.bardic = 3;
+R.spendSlot(C, 3, 1); R.spendSlot(C, 3, 9); assert.equal(R.slotsLeft(C, 3), 0);
+R.shortRest(C); assert.equal(C.state.used.bardic, undefined, 'Font of Inspiration'); assert.equal(R.slotsLeft(C, 3), 0);
+assert.equal(R.spendHitDie(C, 6), 8); assert.equal(C.state.hdUsed, 6);
+R.longRest(C); assert.deepEqual([C.state.hp, C.state.hdUsed, R.slotsLeft(C, 3)], [R.hpMax(C), 3, 3]);
+
+// Level 8
+C.abilities.con = 15; const hp = R.hpMax(C); C.state.hp = hp - 10;
+R.levelUp(C, { hp: 'roll', roll: 7, asi: 'split', a: 'con', b: 'cha', picks: [spell('Polymorph')] });
+assert.equal(C.level, 8);
+assert.equal(R.hpMax(C), hp + 7 + 2 + 8, 'a higher Constitution counts for every level');
+assert.equal(C.state.hp, R.hpMax(C) - 10);
+assert.equal(C.abilities.cha, 19); assert.equal(R.slotsLeft(C, 4), 2); assert.equal(R.known(C), 1);
+C.abilities.cha = 20; R.levelUp(C, { hp: 'avg' }); R.levelUp(C, { hp: 'avg', expertise: ['stealth'] });
+assert.equal(C.skills.stealth, 2); assert.equal(C.abilities.cha, 20);
+assert.equal(R.fill(C, '{bi} {song}'), 'd10 d8'); assert.ok(C.features.some(f => f.id === 'secrets'));
+
+// Every level can be reached, and gains are listed
+for (let l = 2; l <= 20; l++) assert.ok(Array.isArray(R.gains(C, l)));
+assert.equal(bard(20).level, 20);
+
+// Files
+C.weapons[0].bonus = 0;
+assert.deepEqual(R.readSheet(JSON.stringify(C)), C, 'a saved copy opens unchanged');
+assert.throws(() => R.readSheet('{"a":1}')); assert.throws(() => R.readSheet('{"format":"bard-sheet","abilities":{},"spells":"x"}'));
+assert.equal(R.readSheet('{"format":"bard-sheet","abilities":{"str":"<b>"}}').abilities.str, 0);
+console.log('all passed');
