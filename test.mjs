@@ -81,7 +81,14 @@ assert.ok(feats.every(f => !f.text), 'no feat texts in the public files');
 
 // Rulebook file
 assert.equal(R.readBook(JSON.stringify(C)), null); assert.throws(() => R.readBook('{"format":"bard-rulebook","spells":1}'));
-assert.deepEqual(R.readBook('{"format":"bard-rulebook","spells":[{"name":"A","level":"3","text":"t"},{}],"feats":[{"name":"B","raises":["cha","x"]}]}'), { format: 'bard-rulebook', spells: [{ name: 'A', text: 't', level: 3, conc: false, ritual: false, classes: [] }], feats: [{ name: 'B', raises: ['cha'] }] });
+assert.deepEqual(R.readBook('{"format":"bard-rulebook","spells":[{"name":"A","level":"3","text":"t"},{}],"feats":[{"name":"B","raises":["cha","x"]}]}'), { format: 'bard-rulebook', spells: [{ name: 'A', text: 't', level: 3, conc: false, ritual: false, classes: [] }], feats: [{ name: 'B', raises: ['cha'] }], beasts: [] });
+
+// Beast forms
+const beasts = JSON.parse(readFileSync(new URL('./tools/open-beasts.json', import.meta.url), 'utf8'));
+assert.equal(R.crValue('1/4'), .25); assert.equal(R.formLimit('Mass Polymorph', 7), 3.5); assert.equal(R.formLimit('Sleep', 7), null);
+assert.equal(R.formsUpTo(beasts, 7)[0].name, 'Giant Ape'); assert.equal(R.formsUpTo(beasts, 8)[0].name, 'Tyrannosaurus Rex'); assert.ok(R.formsUpTo(beasts, 0).every(b => b.cr === '0'));
+assert.equal(R.readBook(JSON.stringify({ format: 'bard-rulebook', spells: [], feats: [], beasts })).beasts.length, beasts.length);
+for (const b of beasts) { const [, n, d, m] = b.dice.replace(/ /g, '').match(/^(\d+)d(\d+)([+-]\d+)?$/); assert.equal(Math.max(1, Math.floor(n * (+d + 1) / 2 + +(m || 0))), b.hp, b.name); }
 
 // Every level can be reached, and gains are listed
 for (let l = 2; l <= 20; l++) assert.ok(Array.isArray(R.gains(C, l)));

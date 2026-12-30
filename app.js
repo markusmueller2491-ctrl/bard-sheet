@@ -105,7 +105,25 @@ function spellFacts(s) {
   return [String(s.time || '').split(', which')[0], s.range, save && s.level >= 0 ? `${save} save DC ${R.spellDC(C)}` : '', d ? `${d.dice}${d.kind ? ' ' + d.kind : ''}` : ''].filter(Boolean).map(esc).join(', ');
 }
 function spellBody(s) {
-  return `<p class="soft">${[`${s.level ? R.ORD[s.level] + '-level ' : ''}${s.school || ''}${s.level ? '' : ' cantrip'}`, /, which/.test(s.time) ? s.time : '', s.comps, s.dur, s.source].filter(Boolean).map(esc).join('. ')}</p>${s.check ? `<p class="alert">Parts of this were hard to read in the scan. Compare it with ${esc(s.source)}.</p>` : ''}<p class="pre">${esc(s.text)}</p>`;
+  return `<p class="soft">${[`${s.level ? R.ORD[s.level] + '-level ' : ''}${s.school || ''}${s.level ? '' : ' cantrip'}`, /, which/.test(s.time) ? s.time : '', s.comps, s.dur, s.source].filter(Boolean).map(esc).join('. ')}</p>${s.check ? `<p class="alert">Parts of this were hard to read in the scan. Compare it with ${esc(s.source)}.</p>` : ''}<p class="pre">${esc(s.text)}</p>${beastForms(s)}`;
+}
+/* Forms for Polymorph, inside the spell itself */
+const forms = { open: false, max: {} };
+const formMax = name => forms.max[name] ?? R.formLimit(name, C.level);
+function beastForms(s) {
+  if (R.formLimit(s.name, C.level) === null) return '';
+  if (!BOOK?.beasts?.length) return '<p class="soft">Beast forms appear here once you open your newest rulebook file, under More.</p>';
+  return `<details class="forms" ${forms.open ? 'open' : ''}><summary>Beast forms</summary>
+    <label class="f"><span>Highest challenge rating: ${s.name === 'Polymorph' ? 'the target’s level' : 'half the target’s level'}, or its own challenge rating if it has one</span><input type="number" inputmode="decimal" min="0" max="30" step="any" value="${esc(formMax(s.name))}" data-forms="${esc(s.name)}" class="own"></label>
+    <div>${beastList(formMax(s.name))}</div></details>`;
+}
+function beastList(max) {
+  const part = (t, a) => a.length ? `${t ? `<h4>${t}</h4>` : ''}${a.map(x => `<p><b>${esc(x.name)}.</b> ${esc(x.text)}</p>`).join('')}` : '';
+  return R.formsUpTo(BOOK.beasts, +max || 0).map(b => `<details class="item"><summary class="open">${esc(b.name)}<small>CR ${esc(b.cr)}, ${b.hp} hit points, AC ${parseInt(b.ac)}, ${esc(b.speed)}</small></summary><div class="body">
+    <p class="soft">${[`${b.size} beast`, `AC ${b.ac}`, `${b.hp} hit points (${b.dice})`, b.source].filter(Boolean).map(esc).join('. ')}</p>
+    <p class="scores">${Object.keys(R.ABILITIES).map((a, i) => `<span>${a.toUpperCase()} <b>${b.abilities[i]}</b> (${R.sign(Math.floor((b.abilities[i] - 10) / 2))})</span>`).join(' ')}</p>
+    <p>${[b.skills && `Skills: ${b.skills}`, b.senses && `Senses: ${b.senses}`, b.defenses].filter(Boolean).map(esc).join('. ')}</p>
+    ${part('', b.traits)}${part('Actions', b.actions)}${part('Reactions', b.reactions)}</div></details>`).join('');
 }
 function spellRow(s) {
   const id = 's:' + s.name, isOpen = open.has(id), i = C.spells.indexOf(s), dice = R.spellDice(C, s);
@@ -213,7 +231,7 @@ const menuView = () => `<div class="item"><div class="head"><div class="grow"><h
   <div class="item"><div class="head"><div class="grow"><h3>Edit character</h3><span class="soft">Scores, skills, armor, hit points, descriptions</span></div>${btn('edit', '', 'Open')}</div></div>
   <div class="item"><div class="head"><div class="grow"><h3>Save a copy</h3><span class="soft">${store.get('copied') ? 'Last copy: ' + esc(new Date(store.get('copied')).toLocaleDateString()) : 'No copy saved yet. The sheet lives only on this device.'}</span></div>${btn('export', '', 'Save')}</div></div>
   <div class="item"><div class="head"><div class="grow"><h3>Open a character file</h3><span class="soft">Replaces ${esc(C.name)} here. Undo brings the old sheet back.</span></div>${btn('import', '', 'Open')}</div></div>
-  <div class="item"><div class="head"><div class="grow"><h3>Rulebook file</h3><span class="soft">${BOOK ? `${BOOK.spells.length} spells and ${BOOK.feats.length} feats from your books, kept on this device` : 'Not opened yet. It adds the spells and feats from your own books.'}</span></div>${btn('import', '', BOOK ? 'Replace' : 'Open')}</div></div>
+  <div class="item"><div class="head"><div class="grow"><h3>Rulebook file</h3><span class="soft">${BOOK ? `${BOOK.spells.length} spells, ${BOOK.feats.length} feats and ${BOOK.beasts.length} beasts, kept on this device` : 'Not opened yet. It adds the spells and feats from your own books.'}</span></div>${btn('import', '', BOOK ? 'Replace' : 'Open')}</div></div>
   <p class="soft small t16">Includes material from the System Reference Document 5.1 by Wizards of the Coast LLC, available under the <a href="https://creativecommons.org/licenses/by/4.0/legalcode">Creative Commons Attribution 4.0 License</a>. Unofficial, not endorsed by Wizards of the Coast. Typeface: EB Garamond, SIL Open Font License.</p>`;
 
 /* Spell picker, used by "Add a spell" and by levelling up */
@@ -370,7 +388,7 @@ const ACT = {
   blank: () => { C = R.blankBard(); persist(); render(); ACT.edit(); },
   import: () => { const f = Object.assign(document.createElement('input'), { type: 'file' }); f.onchange = async () => {
     try { const text = await f.files[0].text(), book = R.readBook(text);
-      if (book) { localStorage.setItem('rulebook', JSON.stringify(book)); useBook(book); say('', 'Your rulebook is ready', `${book.spells.length} spells and ${book.feats.length} feats, saved on this device.`); renderTray(); if (view) drawDialog(); navigator.storage?.persist?.(); return; }
+      if (book) { localStorage.setItem('rulebook', JSON.stringify(book)); useBook(book); say('', 'Your rulebook is ready', `${book.spells.length} spells, ${book.feats.length} feats and ${book.beasts.length} beasts, saved on this device.`); renderTray(); if (view) drawDialog(); navigator.storage?.persist?.(); return; }
       const next = R.readSheet(text); if ($('#dlg').open) close(); say('', `${next.name} is ready`, 'Saved on this device.'); commit('open a character file', () => { C = next; }); navigator.storage?.persist?.(); }
     catch (e) { alert(`That file could not be opened. ${e instanceof SyntaxError ? 'It is not a file from this app.' : e.name === 'QuotaExceededError' ? 'This device has no room for it.' : e.message}`); }
   }; f.click(); },
@@ -385,11 +403,13 @@ const ACT = {
 };
 
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) ACT[b.dataset.act](b.dataset.arg); });
+document.addEventListener('toggle', e => { if (e.target.classList?.contains('forms')) forms.open = e.target.open; }, true);
 document.addEventListener('submit', e => { e.preventDefault(); formDone?.(e.target); });
 document.addEventListener('input', e => {
   const t = e.target, d = t.dataset;
   if (d.note) { C[d.note] = t.value; persist(); if (saveFailed) renderTray(); }
   else if (t.id === 'q') { P.q = t.value.trim(); $('#plist').innerHTML = pickList(); }
+  else if (d.forms) { forms.max[d.forms] = t.value; t.closest('details').lastElementChild.innerHTML = beastList(t.value); }
   else if (d.l) L[d.l] = t.value;
 });
 document.addEventListener('change', e => {

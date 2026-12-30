@@ -98,6 +98,8 @@ h2 .link, h2 .aside { font-size: 18px; font-weight: 400; font-style: normal; } h
 .item h3, .open { font-size: 20px; line-height: 24px; font-weight: 700; }
 .open { flex: 1; min-width: 0; min-height: 44px; border: 0; background: none; padding: 0; text-align: left; }
 summary.open { cursor: pointer; }
+.forms { margin: 12px 0; } .forms > summary { cursor: pointer; min-height: 44px; padding: 10px 0; font-size: 20px; line-height: 24px; font-weight: 700; color: var(--wine); }
+.forms h4 { margin: 12px 0 4px; font-size: 18px; color: var(--wine); } .forms .item p { margin: 0 0 8px; } .scores { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .open small { display: block; font-size: 16px; line-height: 20px; font-weight: 400; color: var(--soft); }
 .item .body { padding: 4px 0 8px; max-width: 68ch; }
 .item .body .row { margin: 8px 0 4px; }

@@ -1,11 +1,11 @@
 // Turns your own rulebook PDFs into private/rulebook.json, which the app loads on the iPad.
-//   node tools/make-rulebook.mjs [folder with the PDFs] [folder for the page cache]
+//   node tools/make-rulebook.mjs [folder with the PDFs, private/books if left out] [folder for the page cache]
 // Windows only: read-pages.ps1 uses the text recognition built into Windows. Nothing leaves this computer.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.dirname(here);
-const pdfs = process.argv[2] || path.join(os.homedir(), 'Downloads'), cache = process.argv[3] || path.join(root, 'private', 'pages');
+const pdfs = process.argv[2] || path.join(root, 'private', 'books'), cache = process.argv[3] || path.join(root, 'private', 'pages');
 // Page numbers count from the start of the PDF, not the printed ones.
 const BOOKS = [
   { id: 'phb', source: 'PHB', find: /Core Rulebooks.*\.pdf$/i, spells: [191, 268], feats: [152, 161] },
@@ -186,7 +186,10 @@ const spells = all.map(s => {
   out.classes = alsoBard.has(o.name) && !o.classes.includes('bard') ? [...o.classes, 'bard'] : o.classes; if (agree(s.text, o.text) >= .97 || tok(s.text).length < tok(o.text).length * .85) { out.text = o.text; delete out.check; } else fromPdf.push(s.name);
   for (const k of ['time', 'range', 'dur']) if (!s[k] || same(s[k], o[k])) out[k] = o[k]; if (!s.dur) out.conc = o.conc; if (letters(s.comps) === letters(o.comps)) out.comps = o.comps; return out;
 });
-fs.writeFileSync(path.join(root, 'private', 'rulebook.json'), JSON.stringify({ format: 'bard-rulebook', spells, feats }));
+// Forms for Polymorph: the open rules' beasts, checked against the Monster Manual, plus the ones only the book has, typed off its pages.
+const extra = path.join(root, 'private', 'book-beasts.json');
+const beasts = [...JSON.parse(fs.readFileSync(path.join(here, 'open-beasts.json'), 'utf8')), ...(fs.existsSync(extra) ? JSON.parse(fs.readFileSync(extra, 'utf8')) : [])];
+fs.writeFileSync(path.join(root, 'private', 'rulebook.json'), JSON.stringify({ format: 'bard-rulebook', spells, feats, beasts }));
 
 /* 5. Grade the reading on the spells whose official text we have */
 let words = 0, bad = 0, numbers = 0, badNumbers = 0; const report = [];
@@ -194,7 +197,7 @@ for (const s of all.filter(official)) { const a = tok(s.text), b = tok(official(
 console.log(`Found ${all.length} spells (${spells.filter(s => !official(s)).length} not in the open rules, ${BARD.filter(n => spells.some(s => plain(s.name) === plain(n))).length} of ${BARD.length} for bards) and ${feats.length} of ${Object.values(FEATS).flat().length} feats.`);
 console.log(`Compared with the official text of ${report.length} spells: ${(100 - bad / words * 100).toFixed(2)}% of ${words} words and ${(100 - badNumbers / numbers * 100).toFixed(2)}% of ${numbers} numbers agree.`);
 const absent = SRD.filter(s => !all.some(x => official(x) === s)); if (absent.length) console.log('In the open rules but not found in the PDFs:', absent.map(s => s.name).join(', '));
-const flagged = [...spells, ...feats].filter(s => s.check); console.log(`Written to private/rulebook.json. ${flagged.length} entries are marked for a look at the PDF: ${flagged.map(s => s.name).join(', ')}.`);
+const flagged = [...spells, ...feats].filter(s => s.check); console.log(`Written to private/rulebook.json, with ${beasts.length} beasts. ${flagged.length} entries are marked for a look at the PDF: ${flagged.map(s => s.name).join(', ')}.`);
 if (process.argv.includes('--details')) console.log('text from the PDF instead of the open rules:', fromPdf.join(', '));
 if (process.argv.includes('--details')) fs.writeFileSync(path.join(cache, 'all.json'), JSON.stringify(all));
 const missing = BARD.filter(n => !spells.some(s => plain(s.name) === plain(n))); if (missing.length) console.log('Bard spells not found:', missing.join(', '));

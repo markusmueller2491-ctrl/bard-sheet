@@ -222,6 +222,12 @@ export function blankBard() {
 }
 
 // A file from outside: reject what is not a sheet, fill what is missing, force the numbers to be numbers.
+// Challenge ratings are written as 1/8, 1/4, 1/2 or a whole number.
+export const crValue = cr => { const [a, b = 1] = String(cr).split('/').map(Number); return a / b; };
+// The highest rating a form may have: the target's level for Polymorph, half of it for Mass Polymorph.
+export const formLimit = (name, level) => name === 'Polymorph' ? level : name === 'Mass Polymorph' ? level / 2 : null;
+export const formsUpTo = (beasts, max) => beasts.filter(b => crValue(b.cr) <= max).sort((a, b) => crValue(b.cr) - crValue(a.cr) || b.hp - a.hp || a.name.localeCompare(b.name));
+
 // The private file made by tools/make-rulebook.mjs. Returns null for any other file.
 export function readBook(text) {
   const d = JSON.parse(text); if (d?.format !== 'bard-rulebook') return null;
@@ -230,7 +236,10 @@ export function readBook(text) {
   const spells = d.spells.filter(s => s?.name).map(s => ({ ...str(s), level: Math.min(9, Math.max(0, +s.level || 0)), conc: !!s.conc, ritual: !!s.ritual, classes: Array.isArray(s.classes) ? s.classes.map(String) : [], ...(s.check ? { check: true } : {}) }));
   const abil = a => (Array.isArray(a) ? a : []).filter(x => x in ABILITIES);
   const feats = d.feats.filter(f => f?.name).map(f => ({ ...str(f), ...(f.raises ? { raises: abil(f.raises) } : {}), ...(f.needs ? { needs: { any: abil(f.needs.any), min: +f.needs.min || 0 } } : {}) }));
-  return { format: d.format, spells, feats };
+  const parts = a => (Array.isArray(a) ? a : []).map(x => ({ name: String(x?.name || ''), text: String(x?.text || '') }));
+  const beasts = (Array.isArray(d.beasts) ? d.beasts : []).filter(b => b?.name && Number.isFinite(crValue(b.cr))).map(b => ({ ...Object.fromEntries(['name', 'size', 'ac', 'dice', 'speed', 'skills', 'senses', 'defenses', 'cr', 'source'].filter(k => b[k]).map(k => [k, String(b[k])])),
+    hp: +b.hp || 0, abilities: Object.keys(ABILITIES).map((_, i) => +b.abilities?.[i] || 0), traits: parts(b.traits), actions: parts(b.actions), reactions: parts(b.reactions) }));
+  return { format: d.format, spells, feats, beasts };
 }
 export function readSheet(text) {
   const d = JSON.parse(text);

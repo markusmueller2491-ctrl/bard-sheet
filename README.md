@@ -5,7 +5,8 @@ A D&D 5e (2014 rules) character sheet for bards, made for an iPad at the table. 
 - `index.html`, `app.css`, `app.js`: the app. `rules.js`: the calculations, tested by `node test.mjs`.
 - `spells.json`: the 319 spells of the System Reference Document 5.1.
 - `more.json`: condition texts from the SRD, which spells count as bard spells, and the numbers behind some feats. No text from other books.
-- `tools/make-rulebook.mjs`: makes `private/rulebook.json` from your own rulebook PDFs (Windows: `node tools/make-rulebook.mjs "folder with the PDFs"`). The app opens that file on the device.
+- `tools/make-rulebook.mjs`: makes `private/rulebook.json` from your own rulebook PDFs in `private/books` (Windows: `node tools/make-rulebook.mjs`). The app opens that file on the device.
+- `tools/open-beasts.json`: the beasts of the SRD, corrected against the Monster Manual, for Polymorph. Beasts that only the book has go in `private/book-beasts.json`.
 - `sw.js`: offline use. A change shows up the second time the app is opened.
 - `private/` (not in git): the character file and the rulebook file. Never commit them: they hold rulebook text and personal notes.
 
