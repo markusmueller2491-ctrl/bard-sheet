@@ -228,6 +228,23 @@ export const crValue = cr => { const [a, b = 1] = String(cr).split('/').map(Numb
 export const formLimit = (name, level) => name === 'Polymorph' ? level : name === 'Mass Polymorph' ? level / 2 : null;
 export const formsUpTo = (beasts, max) => beasts.filter(b => crValue(b.cr) <= max).sort((a, b) => crValue(b.cr) - crValue(a.cr) || b.hp - a.hp || a.name.localeCompare(b.name));
 
+// The light markup in browse.json as HTML: headings, lists, tables, bold and italic.
+export function markup(text) {
+  const inline = t => t.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`).replace(/\*{2,3}(.+?)\*{2,3}/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<em>$1</em>').replace(/(^|[\s(])_([^_]+)_(?=$|[\s.,;:)])/g, '$1<em>$2</em>');
+  const kind = l => /^\|/.test(l) ? 'table' : /^[-*] /.test(l) ? 'ul' : /^\d+\. /.test(l) ? 'ol' : /^#/.test(l) ? 'h4' : 'p';
+  const groups = [];
+  for (const l of String(text || '').split('\n').map(l => l.trim()).filter(Boolean)) { const k = kind(l); if (groups.at(-1)?.[0] === k && !/^(p|h4)$/.test(k)) groups.at(-1)[1].push(l); else groups.push([k, [l]]); }
+  const cells = l => l.replace(/^\||\|$/g, '').split('|').map(c => inline(c.trim()));
+  return groups.map(([k, ls]) => k === 'table' ? `<div class="wide"><table>${ls.filter(l => !/^[|\s:-]+$/.test(l)).map((l, i) => `<tr>${cells(l).map(c => i ? `<td>${c}</td>` : `<th>${c}</th>`).join('')}</tr>`).join('')}</table></div>`
+    : k === 'p' || k === 'h4' ? `<${k}>${inline(ls[0].replace(/^#+ */, ''))}</${k}>` : `<${k}>${ls.map(l => `<li>${inline(l.replace(/^([-*]|\d+\.) +/, ''))}</li>`).join('')}</${k}>`).join('');
+}
+// Search results: a hit in the name first, then a hit in the text. Every word has to be there.
+export function search(list, q) {
+  const words = String(q).toLowerCase().replace(/'/g, '’').split(/\s+/).filter(Boolean); if (!words.length) return list;
+  const has = t => { const s = t.toLowerCase().replace(/'/g, '’'); return words.every(w => s.includes(w)); };
+  const named = list.filter(e => has(e.name)); return [...named, ...list.filter(e => !named.includes(e) && has(e.name + ' ' + e.find))];
+}
+
 // The private file made by tools/make-rulebook.mjs. Returns null for any other file.
 export function readBook(text) {
   const d = JSON.parse(text); if (d?.format !== 'bard-rulebook') return null;

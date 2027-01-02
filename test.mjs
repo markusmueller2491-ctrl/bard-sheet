@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as R from './rules.js';
+import { sheetDocx } from './docx.js';
 
 const SRD = JSON.parse(readFileSync(new URL('./spells.json', import.meta.url), 'utf8'));
 const spell = n => structuredClone(SRD.find(s => s.name === n));
@@ -99,4 +100,17 @@ C.weapons[0].bonus = 0;
 assert.deepEqual(R.readSheet(JSON.stringify(C)), C, 'a saved copy opens unchanged');
 assert.throws(() => R.readSheet('{"a":1}')); assert.throws(() => R.readSheet('{"format":"bard-sheet","abilities":{},"spells":"x"}'));
 assert.equal(R.readSheet('{"format":"bard-sheet","abilities":{"str":"<b>"}}').abilities.str, 0);
+
+// Browse
+const browse = JSON.parse(readFileSync(new URL('./browse.json', import.meta.url), 'utf8'));
+for (const e of [...browse.rules, ...browse.gear, ...browse.magic]) { assert.ok(e.name, 'every entry has a name'); const html = R.markup(e.text); assert.ok(!/\*\*|^#|<[pt]d?>\|/m.test(html), `leftover markup in ${e.name}`); }
+assert.equal(R.markup('#### A\n**b** *c* <i>\n- x\n- y\n\n| h |\n|---|\n| 1 |'), '<h4>A</h4><p><b>b</b> <em>c</em> &#60;i&#62;</p><ul><li>x</li><li>y</li></ul><div class="wide"><table><tr><th>h</th></tr><tr><td>1</td></tr></table></div>');
+const entries = browse.rules.map(r => ({ name: r.name, find: r.text }));
+assert.equal(R.search(entries, 'cover')[0].name, 'Cover'); assert.ok(R.search(entries, 'grappled').some(e => e.name === 'Melee Attacks')); assert.equal(R.search(entries, '').length, entries.length); assert.equal(R.search(entries, 'xyzzy').length, 0);
+assert.equal(browse.gear.find(g => g.name === 'Rapier').facts, '1d8 piercing, finesse');
+
+// Word file
+const odd = R.readSheet(JSON.stringify({ ...C, name: 'Äda & <Co>\u0001', spells: [spell('Sleep')], items: [{ name: 'Lute', qty: 1, weight: 2, notes: 'old\nworn' }] }));
+const bytes = sheetDocx(odd), inside = new TextDecoder().decode(bytes);
+assert.equal(inside.slice(0, 2), 'PK'); assert.ok(inside.includes('Äda &amp; &lt;Co&gt;</w:t>')); assert.ok(inside.includes('Sleep') && inside.includes('old worn')); assert.ok(!/undefined|NaN|\[object/.test(inside));
 console.log('all passed');

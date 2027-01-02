@@ -1,4 +1,5 @@
 import * as R from './rules.js';
+import { sheetDocx, DOCX } from './docx.js';
 
 const $ = (s, e = document) => e.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -37,7 +38,7 @@ function header() {
   const last = undo.at(-1);
   return `<header><h1>${esc(C.name)}</h1>
     <nav aria-label="Sections">${t.map(([k, n]) => btn('tab', k, n, '', tab === k ? 'aria-current="page"' : '')).join('')}</nav>
-    <div class="tools">${btn('undo', '', 'Undo', 'link', last ? `title="Undo: ${esc(last.label)}"` : 'disabled')}${btn('rest', '', 'Rest', 'link')}${btn('menu', '', 'More', 'link')}</div></header>`;
+    <div class="tools">${btn('undo', '', 'Undo', 'link', last ? `title="Undo: ${esc(last.label)}"` : 'disabled')}${btn('rest', '', 'Rest', 'link')}${btn('browse', '', 'Browse', 'link')}${btn('menu', '', 'More', 'link')}</div></header>`;
 }
 
 function rail() {
@@ -117,14 +118,15 @@ function beastForms(s) {
     <label class="f"><span>Highest challenge rating: ${s.name === 'Polymorph' ? 'the target’s level' : 'half the target’s level'}, or its own challenge rating if it has one</span><input type="number" inputmode="decimal" min="0" max="30" step="any" value="${esc(formMax(s.name))}" data-forms="${esc(s.name)}" class="own"></label>
     <div>${beastList(formMax(s.name))}</div></details>`;
 }
-function beastList(max) {
+function beastBody(b) {
   const part = (t, a) => a.length ? `${t ? `<h4>${t}</h4>` : ''}${a.map(x => `<p><b>${esc(x.name)}.</b> ${esc(x.text)}</p>`).join('')}` : '';
-  return R.formsUpTo(BOOK.beasts, +max || 0).map(b => `<details class="item"><summary class="open">${esc(b.name)}<small>CR ${esc(b.cr)}, ${b.hp} hit points, AC ${parseInt(b.ac)}, ${esc(b.speed)}</small></summary><div class="body">
-    <p class="soft">${[`${b.size} beast`, `AC ${b.ac}`, `${b.hp} hit points (${b.dice})`, b.source].filter(Boolean).map(esc).join('. ')}</p>
+  return `<p class="soft">${[`${b.size} beast`, `AC ${b.ac}`, `${b.hp} hit points (${b.dice})`, b.source].filter(Boolean).map(esc).join('. ')}</p>
     <p class="scores">${Object.keys(R.ABILITIES).map((a, i) => `<span>${a.toUpperCase()} <b>${b.abilities[i]}</b> (${R.sign(Math.floor((b.abilities[i] - 10) / 2))})</span>`).join(' ')}</p>
     <p>${[b.skills && `Skills: ${b.skills}`, b.senses && `Senses: ${b.senses}`, b.defenses].filter(Boolean).map(esc).join('. ')}</p>
-    ${part('', b.traits)}${part('Actions', b.actions)}${part('Reactions', b.reactions)}</div></details>`).join('');
+    ${part('', b.traits)}${part('Actions', b.actions)}${part('Reactions', b.reactions)}`;
 }
+const beastFacts = b => `CR ${b.cr}, ${b.hp} hit points, AC ${parseInt(b.ac)}, ${b.speed}`;
+const beastList = max => R.formsUpTo(BOOK.beasts, +max || 0).map(b => `<details class="item"><summary class="open">${esc(b.name)}<small>${esc(beastFacts(b))}</small></summary><div class="body">${beastBody(b)}</div></details>`).join('');
 function spellRow(s) {
   const id = 's:' + s.name, isOpen = open.has(id), i = C.spells.indexOf(s), dice = R.spellDice(C, s);
   const levels = R.slotsMax(C.level).map((_, k) => k + 1).filter(l => l >= s.level);
@@ -230,6 +232,7 @@ const condView = () => `${Object.entries(CONDITIONS).map(([n, t]) => { const on 
 const menuView = () => `<div class="item"><div class="head"><div class="grow"><h3>Level up</h3><span class="soft">${C.level < 20 ? `Go from level ${C.level} to ${C.level + 1}` : 'Level 20, the highest there is'}</span></div>${btn('level', '', 'Start', 'btn main', C.level < 20 ? '' : 'disabled')}</div></div>
   <div class="item"><div class="head"><div class="grow"><h3>Edit character</h3><span class="soft">Scores, skills, armor, hit points, descriptions</span></div>${btn('edit', '', 'Open')}</div></div>
   <div class="item"><div class="head"><div class="grow"><h3>Save a copy</h3><span class="soft">${store.get('copied') ? 'Last copy: ' + esc(new Date(store.get('copied')).toLocaleDateString()) : 'No copy saved yet. The sheet lives only on this device.'}</span></div>${btn('export', '', 'Save')}</div></div>
+  <div class="item"><div class="head"><div class="grow"><h3>Export as a document</h3><span class="soft">A Word file to read, print or edit. For Google Docs, save it to Google Drive and open it there.</span></div>${btn('exportDoc', '', 'Export')}</div></div>
   <div class="item"><div class="head"><div class="grow"><h3>Open a character file</h3><span class="soft">Replaces ${esc(C.name)} here. Undo brings the old sheet back.</span></div>${btn('import', '', 'Open')}</div></div>
   <div class="item"><div class="head"><div class="grow"><h3>Rulebook file</h3><span class="soft">${BOOK ? `${BOOK.spells.length} spells, ${BOOK.feats.length} feats and ${BOOK.beasts.length} beasts, kept on this device` : 'Not opened yet. It adds the spells and feats from your own books.'}</span></div>${btn('import', '', BOOK ? 'Replace' : 'Open')}</div></div>
   <p class="soft small t16">Includes material from the System Reference Document 5.1 by Wizards of the Coast LLC, available under the <a href="https://creativecommons.org/licenses/by/4.0/legalcode">Creative Commons Attribution 4.0 License</a>. Unofficial, not endorsed by Wizards of the Coast. Typeface: EB Garamond, SIL Open Font License.</p>`;
@@ -252,6 +255,35 @@ const SPELL_FIELDS = [['name', 'Name'], ['level', 'Level', 'select', R.ORD.map((
   ['conc', 'Needs concentration', 'check'], ['ritual', 'Can be a ritual', 'check'], ['extra', 'Extra: doesn’t count toward spells known (a feat, an item)', 'check'], ['text', 'What it does. Dice and saving throws are read from this text.', 'area']];
 const spellFields = s => SPELL_FIELDS.map(f => f[0] === 'time' && s.time && !f[3].some(([v]) => v === s.time) ? [f[0], f[1], f[2], [...f[3], [s.time, s.time]].map(([v, n]) => [esc(v), esc(n)])] : f);
 const plain = s => { const { classes, ...x } = structuredClone(s); return x; };
+
+/* Browse: everything there is to look up. A text is put on the page when its entry is opened. */
+let BROWSE = { rules: [], gear: [], magic: [] };
+const B = { kind: 'rules', q: '', lists: {}, shown: [] };
+const KINDS = { rules: 'Rules', conditions: 'Conditions', spells: 'Spells', feats: 'Feats', gear: 'Equipment', magic: 'Magic items', beasts: 'Beasts' };
+const needsBook = what => `<p class="soft">${what} once you open your rulebook file, under More.</p>`;
+const featNeeds = f => f.needs ? `Needs ${f.needs.any.map(a => R.ABILITIES[a]).join(' or ')} ${f.needs.min}` : '';
+function browseLists() {
+  const heads = t => [...t.matchAll(/^#+ (.*)$/gm)].map(m => m[1]).join(', '), beasts = BOOK?.beasts || [];
+  return {
+    rules: BROWSE.rules.map(r => ({ name: r.name, small: [r.part, heads(r.text)].filter(Boolean).join(': '), find: r.part + ' ' + r.text, body: () => R.markup(r.text) })),
+    conditions: [...Object.entries(CONDITIONS).map(([name, t]) => ({ name, small: '', find: t, body: () => `<p class="pre">${esc(t)}</p>` })),
+      { name: 'Exhaustion', small: 'Six levels, each with everything before it', find: EXHAUST.join(' '), body: () => `<ol>${EXHAUST.slice(1).map(t => `<li>${t}</li>`).join('')}</ol><p>A long rest with food and drink takes away one level.</p>` }],
+    spells: [...SRD].sort(byLevel).map(s => ({ name: s.name, tag: s.conc ? 'concentration' : '', small: [s.level ? `${R.ORD[s.level]} level` : 'Cantrip', s.classes?.includes('bard') ? 'bard' : '', String(s.time || '').split(', which')[0], s.range].filter(Boolean).join(', '), find: `${s.school} ${s.text}`, body: () => spellBody(s) })),
+    feats: FEATS.map(f => ({ name: f.name, small: featNeeds(f), find: f.text || '', body: () => f.text ? `<p class="soft">${esc(f.source)}</p><p class="pre">${esc(f.text)}</p>` : `${f.raises ? `<p>Raises ${f.raises.map(a => R.ABILITIES[a]).join(' or ')} by 1.</p>` : ''}<p class="soft">In the ${esc(f.source)}.</p>${needsBook('The full text appears here')}` })),
+    gear: BROWSE.gear.map(g => ({ name: g.name, small: [g.kind, g.facts, g.cost, g.weight].filter(Boolean).join(', '), find: `${g.kind} ${g.facts || ''} ${g.text || ''}`, body: g.text ? () => R.markup(g.text) : null })),
+    magic: BROWSE.magic.map(m => ({ name: m.name, small: m.kind, find: `${m.kind} ${m.text}`, body: () => R.markup(m.text) })),
+    beasts: [...beasts].sort((a, b) => R.crValue(a.cr) - R.crValue(b.cr) || a.name.localeCompare(b.name)).map(b => ({ name: b.name, small: beastFacts(b), find: [b.size, b.skills, ...[b.traits, b.actions, b.reactions].flat().map(t => `${t.name} ${t.text}`)].join(' '), body: () => beastBody(b) })),
+  };
+}
+function browseParts() {
+  const found = Object.fromEntries(Object.keys(KINDS).map(k => [k, R.search(B.lists[k], B.q)])), list = B.shown = found[B.kind];
+  const elsewhere = Object.keys(KINDS).filter(k => found[k].length);
+  return { kinds: Object.entries(KINDS).map(([k, n]) => btn('browseKind', k, `${n}${B.q ? ` <b>${found[k].length}</b>` : ''}`, 'btn mini' + (B.kind === k ? ' on' : ''), `aria-pressed="${B.kind === k}"`)).join(''),
+    list: list.map((e, i) => { const head = `${esc(e.name)}${e.tag ? `<span class="tag">${e.tag}</span>` : ''}${e.small ? `<small>${esc(e.small)}</small>` : ''}`; return e.body ? `<details class="item" data-entry="${i}"><summary class="open">${head}</summary><div class="body"></div></details>` : `<div class="item"><div class="open">${head}</div></div>`; }).join('')
+      || (B.kind === 'beasts' && !BOOK?.beasts?.length ? needsBook('Beasts appear here') : !B.q ? '<p>Nothing here yet. Open the app once with internet.</p>' : `<p>Nothing found under ${KINDS[B.kind]}.${elsewhere.length ? ` Try ${elsewhere.map(k => KINDS[k]).join(', ')}.` : ''}</p>`) };
+}
+const browseView = () => { const { kinds, list } = browseParts(); return `<label class="f"><span>Search</span><input id="bq" type="search" autocomplete="off" value="${esc(B.q)}"></label><div id="bkinds" class="row t8">${kinds}</div><div id="blist" class="browse t8">${list}</div>`; };
+const drawBrowse = () => { const { kinds, list } = browseParts(); $('#bkinds').innerHTML = kinds; $('#blist').innerHTML = list; };
 
 /* Level up */
 let L = null;
@@ -370,6 +402,9 @@ const ACT = {
   picked: a => P.done(plain(SRD.find(s => s.name === a))),
   ownSpell: () => { const done = P.done; form('Write a spell', spellFields({}), { level: Math.max(P.min, Math.min(P.max, 1)), time: '1 action', dur: 'Instantaneous' }, v => { if (!v.name) return; done({ ...v, level: +v.level }); }); },
 
+  browse: () => { B.lists = browseLists(); show('Browse', browseView); },
+  browseKind: a => { B.kind = a; drawBrowse(); $('#dlg').scrollTop = 0; $(`[data-act=browseKind][data-arg=${a}]`).focus({ preventScroll: true }); },
+
   menu: () => show(esc(C.name), menuView),
   level: () => { L = { hp: 'avg', roll: '', asi: '', a: '', b: '', feat: '', featPick: '', featInfo: null, featText: '', featAb: '', picks: [], cantrips: [], expertise: [], swapOut: '', swapIn: null }; openLevel(); },
   hpRoll: () => { L.roll = R.rollDie(8); drawDialog(); },
@@ -392,22 +427,27 @@ const ACT = {
       const next = R.readSheet(text); if ($('#dlg').open) close(); say('', `${next.name} is ready`, 'Saved on this device.'); commit('open a character file', () => { C = next; }); navigator.storage?.persist?.(); }
     catch (e) { alert(`That file could not be opened. ${e instanceof SyntaxError ? 'It is not a file from this app.' : e.name === 'QuotaExceededError' ? 'This device has no room for it.' : e.message}`); }
   }; f.click(); },
-  export: async () => {
-    const file = new File([JSON.stringify(C, null, 1)], `${C.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' });
-    try {
-      if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
-      else { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: file.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9999); }
-      localStorage.setItem('copied', new Date().toISOString()); if (view) drawDialog();
-    } catch (e) { if (e.name !== 'AbortError') alert('The copy could not be saved: ' + e.message); }
-  },
+  export: async () => { if (await saveFile(JSON.stringify(C, null, 1), 'json', 'application/json')) { localStorage.setItem('copied', new Date().toISOString()); if (view) drawDialog(); } },
+  exportDoc: () => saveFile(sheetDocx(C), 'docx', DOCX),
 };
+// The share sheet on a tablet or phone, a download elsewhere. True when the file was handed over.
+async function saveFile(content, ending, type) {
+  const file = new File([content], `${C.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${new Date().toISOString().slice(0, 10)}.${ending}`, { type });
+  try {
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
+    else { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: file.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9999); }
+    return true;
+  } catch (e) { if (e.name !== 'AbortError') alert('The file could not be saved: ' + e.message); return false; }
+}
 
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) ACT[b.dataset.act](b.dataset.arg); });
-document.addEventListener('toggle', e => { if (e.target.classList?.contains('forms')) forms.open = e.target.open; }, true);
+document.addEventListener('toggle', e => { if (e.target.classList?.contains('forms')) forms.open = e.target.open;
+  const i = e.target.dataset?.entry; if (i !== undefined && e.target.open) { const b = e.target.lastElementChild; if (!b.innerHTML) b.innerHTML = B.shown[i].body(); } }, true);
 document.addEventListener('submit', e => { e.preventDefault(); formDone?.(e.target); });
 document.addEventListener('input', e => {
   const t = e.target, d = t.dataset;
   if (d.note) { C[d.note] = t.value; persist(); if (saveFailed) renderTray(); }
+  else if (t.id === 'bq') { B.q = t.value.trim(); drawBrowse(); }
   else if (t.id === 'q') { P.q = t.value.trim(); $('#plist').innerHTML = pickList(); }
   else if (d.forms) { forms.max[d.forms] = t.value; t.closest('details').lastElementChild.innerHTML = beastList(t.value); }
   else if (d.l) L[d.l] = t.value;
@@ -434,4 +474,5 @@ Promise.all(['spells.json', 'more.json'].map(f => fetch(f).then(r => r.json())))
   SRD = srd; META = FEATS = more.feats; CONDITIONS = more.conditions;
   const book = store.get('rulebook'); if (book) useBook(R.readBook(book));
 }).catch(() => { say('!', 'The spell list could not be loaded', 'Open the app once with internet.'); renderTray(); });
+fetch('browse.json').then(r => r.json()).then(d => { BROWSE = d; }).catch(() => {});
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
