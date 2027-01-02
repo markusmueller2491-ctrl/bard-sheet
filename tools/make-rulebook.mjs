@@ -1,11 +1,19 @@
 // Turns your own rulebook PDFs into private/rulebook.json, which the app loads on the iPad.
 //   node tools/make-rulebook.mjs [folder with the PDFs, private/books if left out] [folder for the page cache]
-// Windows only: read-pages.ps1 uses the text recognition built into Windows. Nothing leaves this computer.
+// Windows or Mac: read-pages.ps1 and mac.js use the text recognition and spell checker built into each. Nothing leaves this computer.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.dirname(here);
 const pdfs = process.argv[2] || path.join(root, 'private', 'books'), cache = process.argv[3] || path.join(root, 'private', 'pages');
+const MAC = process.platform === 'darwin';
+if (!MAC && process.platform !== 'win32') { console.error('This script needs Windows or a Mac, for their built-in text recognition.'); process.exit(1); }
+const powershell = (script, ...a) => ['powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(here, script), ...a]];
+const osascript = (...a) => ['osascript', ['-l', 'JavaScript', path.join(here, 'mac.js'), ...a]];
+const readCommand = ([pdf, first, last, out]) => MAC ? osascript('pages', pdf, first, last, out) : powershell('read-pages.ps1', '-Pdf', pdf, '-First', first, '-Last', last, '-Out', out);
+const wordsCommand = (from, to) => MAC ? osascript('words', from, to) : powershell('check-words.ps1', '-In', from, '-Out', to);
+// The Mac holds on to every page picture until a batch is done, so its batches are smaller and fewer.
+const BATCH = MAC ? 5 : 15, WORKERS = Math.max(1, Math.min(MAC ? 3 : 6, os.cpus().length - 2));
 // Page numbers count from the start of the PDF, not the printed ones.
 const BOOKS = [
   { id: 'phb', source: 'PHB', find: /Core Rulebooks.*\.pdf$/i, spells: [191, 268], feats: [152, 161] },
@@ -23,20 +31,20 @@ const ALIAS = { "melf's acid arrow": 'Acid Arrow', "bigby's hand": 'Arcane Hand'
 
 /* 1. Read the pages, several at a time, skipping those in the cache */
 async function readPages() {
-  const jobs = [];
+  const jobs = []; if (!process.argv[2]) fs.mkdirSync(pdfs, { recursive: true });
   for (const b of BOOKS) {
     const pdf = fs.readdirSync(pdfs).find(f => b.find.test(f));
     const out = path.join(cache, b.id); fs.mkdirSync(out, { recursive: true });
     const missing = [b.spells, b.feats].flatMap(([a, z]) => Array.from({ length: z - a + 1 }, (_, i) => a + i)).filter(n => !fs.existsSync(path.join(out, String(n).padStart(4, '0') + '.json')));
     if (missing.length && !pdf) throw new Error(`No PDF found for ${b.source} in ${pdfs}`);
-    for (let i = 0; i < missing.length; i++) { const first = missing[i]; let last = first; while (missing[i + 1] === last + 1 && last - first < 14) last = missing[++i]; jobs.push([path.join(pdfs, pdf), first, last, out]); }
+    for (let i = 0; i < missing.length; i++) { const first = missing[i]; let last = first; while (missing[i + 1] === last + 1 && last - first < BATCH - 1) last = missing[++i]; jobs.push([path.join(pdfs, pdf), first, last, out]); }
   }
   if (jobs.length) console.log(`Reading ${jobs.reduce((n, j) => n + j[2] - j[1] + 1, 0)} pages. This takes a few minutes.`);
   const worker = async () => { for (let j; (j = jobs.shift());) await new Promise((ok, no) => {
-    const p = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(here, 'read-pages.ps1'), '-Pdf', j[0], '-First', j[1], '-Last', j[2], '-Out', j[3]], { stdio: ['ignore', 'inherit', 'inherit'] });
+    const p = spawn(...readCommand(j.map(String)), { stdio: ['ignore', 'inherit', 'inherit'] });
     p.on('exit', c => c ? no(new Error(`Pages ${j[1]} to ${j[2]} could not be read`)) : ok());
   }); };
-  await Promise.all(Array.from({ length: Math.max(1, Math.min(6, os.cpus().length - 2)) }, worker));
+  await Promise.all(Array.from({ length: WORKERS }, worker));
 }
 
 /* 2. Words to lines: straighten the page, then go column by column */
@@ -57,7 +65,7 @@ function pageLines(file) {
 }
 const running = l => /^\W*\d{1,3}\W*$/.test(l.text) || (l.y < .06 || l.y > .93) && /(PART|CHAPTER|APPENDIX)|\| *\w+$/i.test(l.text);
 
-/* 3. Repair slips. Trusted words: the open rules and Windows' English spell checker */
+/* 3. Repair slips. Trusted words: the open rules and the computer's English spell checker */
 const SRD = JSON.parse(fs.readFileSync(path.join(root, 'spells.json'), 'utf8'));
 const WORD = /[A-Za-zÀ-ÿ}]+(?:['’][A-Za-z]+)?/g, low = w => w.toLowerCase().replace('’', "'");
 const srdCount = new Map(), bookCount = new Map(), bump = (m, t) => { for (const w of t.match(WORD) || []) m.set(low(w), (m.get(low(w)) || 0) + 1); };
@@ -72,8 +80,8 @@ const splits = w => Array.from({ length: Math.max(0, w.length - 1) }, (_, i) => 
 const guesses = w => [...new Set([...cToE(w), ...step(w), ...cToE(w).slice(1).flatMap(step)])].filter(x => x !== w);
 function spellcheck(words) {
   const a = path.join(cache, 'words.txt'), b = path.join(cache, 'unknown.txt'); fs.writeFileSync(a, words.join('\r\n'), 'utf8');
-  const r = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(here, 'check-words.ps1'), '-In', a, '-Out', b], { encoding: 'utf8' });
-  if (r.status) throw new Error('The Windows spell checker did not run: ' + r.stderr);
+  const r = spawnSync(...wordsCommand(a, b), { encoding: 'utf8' });
+  if (r.status !== 0) throw new Error('The spell checker did not run: ' + (r.stderr || r.error?.message));
   const bad = new Set(fs.readFileSync(b, 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/)); return words.filter(w => !bad.has(w));
 }
 const digits = t => t.replace(/\b(?:M\/|VV|\\N|\\A\/|W\/)(?=h?en\b|hile\b|hat\b|ith\b)/g, 'W').replace(/([a-z)])\. (?=[a-z]{2,})/g, (m, a, i, all) => /\b(ft|vs|lb|e\.g|i\.e)$/.test(all.slice(0, i + 1)) ? m : a + ', ').replace(/n['’•·]? ?['’]? ?t\b/g, m => /['’•·]/.test(m) ? "n't" : m).replace(/\b[lI|]d(?=[\dIlOo ])/g, '1d').replace(/\bd[lI1]oo\b/gi, 'd100').replace(/\b(\d*d) ?([lI1])[oO0]\b/g, '$110').replace(/\b(\d+d)([\dIlOo]+)\b/g, (_, a, b) => a + b.replace(/[Il]/g, '1').replace(/[Oo]/g, '0')).replace(/\b(\d*)[lI](\d+)\b/g, '$11$2').replace(/\b[lI](st|0)\b/g, '1$1').replace(/\bIO\b/g, '10').replace(/\b(\d+)O\b/g, '$10').replace(/\bl-(foot|minute|hour|inch|mile)/g, '1-$1').replace(/\b1 ?[lI1]th\b/g, '11th').replace(/\b([2-9])[1lI] ?h\b/g, '$1th').replace(/\b(\d) (st|nd|rd|th)\b/g, '$1$2').replace(/\b[lI] (?=(action|bonus|reaction|minute|hour|round|day|mile|foot)\b)/g, '1 ');
