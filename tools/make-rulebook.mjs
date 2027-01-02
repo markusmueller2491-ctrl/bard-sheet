@@ -43,7 +43,7 @@ async function readPages(wanted) { // pairs of a book and its page ranges
   }
   if (jobs.length) console.log(`Reading ${jobs.reduce((n, j) => n + j[2] - j[1] + 1, 0)} pages. This takes a few minutes.`);
   const worker = async () => { for (let j; (j = jobs.shift());) await new Promise((ok, no) => {
-    const p = spawn(...readCommand(j.map(String)), { stdio: ['ignore', 'inherit', 'inherit'] });
+    const p = spawn(...readCommand(j.map(String)), { stdio: ['ignore', 'inherit', 'pipe'] }); p.stderr.on('data', d => { const t = String(d).split('\n').filter(l => l && !/XType: auto-activating/.test(l)).join('\n'); if (t) console.error(t); });
     p.on('exit', c => c ? no(new Error(`Pages ${j[1]} to ${j[2]} could not be read`)) : ok());
   }); };
   await Promise.all(Array.from({ length: WORKERS }, worker));
@@ -169,7 +169,12 @@ function spellsOf(lines, b) {
   });
 }
 function featsOf(lines, names, b) {
-  const at = names.map(n => [n, lines.findIndex(l => far(shape(l.text), shape(n)) <= (n.length > 6 ? 1 : 0) && /^[^a-z]*$|^[A-Z][a-z]/.test(l.text))]).filter(x => x[1] >= 0).sort((a, b) => a[1] - b[1]);
+  const clear = n => lines.findIndex(l => far(shape(l.text), shape(n)) <= (n.length > 6 ? 1 : 0) && /^[^a-z]*$|^[A-Z][a-z]/.test(l.text));
+  // Second try, for a heading that was read badly or that runs into its text. It has to be in capitals, and closer to this feat than to any other.
+  const caps = lines.map(l => (l.text.match(/^[^a-z]{4,}(?=$|\s+["“]?[A-Z]?[a-z])/) || [''])[0].trim().replace(/\s+[A-Z]$/, ''));
+  const rough = n => { const all = caps.map((c, i) => [c ? far(shape(c), shape(n)) : 99, i]).filter(([d, i]) => d <= Math.max(1, n.length / 4) && !names.some(x => x !== n && far(shape(caps[i]), shape(x)) <= d)); return all.sort((a, b) => a[0] - b[0])[0]?.[1] ?? -1; };
+  const at = names.map(n => { const i = clear(n); return i >= 0 ? [n, i] : [n, rough(n), true]; }).filter(x => x[1] >= 0).sort((a, b) => a[1] - b[1]);
+  for (const [, i, again] of [...at].reverse()) if (again) { const rest = lines[i].text.slice(caps[i].length).trim(); if (rest) lines.splice(i, 1, { ...lines[i], text: caps[i] }, { ...lines[i], text: rest }), at.forEach(x => { if (x[1] > i) x[1]++; }); }
   return at.map(([name, i], k) => { const doubts = new Set(), body = lines.slice(i + 1, Math.min(at[k + 1]?.[1] ?? i + 40, i + 60)); const stop = body.findIndex((l, j) => j > 1 && /^[A-Z][A-Z' ]{6,}$/.test(l.text)); const f = { name, source: `${b.source}, PDF page ${lines[i].page}`, text: bullets(prerequisite(polish(name, join(stop > 0 ? body.slice(0, stop) : body, doubts)))) };
     const need = f.text.match(/^Prerequisite: (.*) (\d+) or higher/), up = f.text.match(/Increase (?:your ([A-Z][^.]*?)(?: score)?|the chosen ability score|one ability score of your choice) by 1/), abil = t => ['Strength', 'Dexterity', 'Constitution', 'Intelligence', 'Wisdom', 'Charisma'].filter(a => !t || t.includes(a)).map(a => a.slice(0, 3).toLowerCase());
     if (need) f.needs = { any: abil(need[1]), min: +need[2] }; if (up) f.raises = abil(up[1]); return f; });
@@ -177,7 +182,7 @@ function featsOf(lines, names, b) {
 
 /* Subclasses: a heading with the subclass's name, followed by the headings of its features in order. The names come from more.json. */
 // A class that is not in the open rules is searched for like a subclass, under its own name.
-const SUBCLASSES = [...Object.entries(CLASSES).filter(([, c]) => c.source).map(([k, c]) => ({ class: k, name: c.name, source: c.source, features: c.features })), ...MORE.subclasses], READ_ABOUT = 300; // lines: more than any subclass takes
+const SUBCLASSES = [...Object.entries(CLASSES).filter(([, c]) => c.source).map(([k, c]) => ({ class: k, name: c.name, source: c.source, features: c.features, about: 1500, stops: [c.sub.title, 'Ability Score Improvement', `${c.name} Spell List`, `${c.sub.title}s`] })), ...MORE.subclasses], READ_ABOUT = 300; // lines: more than any subclass takes; a class says how many itself. stops: headings in between that are not features
 const HEADS = [...new Set(SUBCLASSES.flatMap(s => [s.name, ...s.features.map(f => f.head || f.name)]))].map(shape);
 // A line that is closer to another known heading is that one: Battle Magic is not Battle Master.
 const isHead = (l, name) => { if (!/^[^a-z]*$|^[A-Z]/.test(l.text.trim())) return false; const k = shape(l.text), d = far(k, shape(name)); return d <= (name.length > 12 ? 2 : name.length > 6 ? 1 : 0) && (!d || !HEADS.some(h => Math.abs(h.length - k.length) < d && far(k, h) < d)); };
@@ -187,18 +192,19 @@ const headOf = f => f.head || f.name;
 function locate(lines, subs) {
   const heads = subs.flatMap(s => lines.flatMap((l, i) => headAt(lines, i, s.name) ? [{ s, i }] : [])).sort((a, b) => a.i - b.i);
   const tries = heads.map((h, k) => {
-    const end = Math.min(lines.length, h.i + READ_ABOUT, heads.slice(k + 1).find(x => x.s !== h.s)?.i ?? Infinity); let from = h.i + 1; const at = [];
+    const end = Math.min(lines.length, h.i + (h.s.about || READ_ABOUT), heads.slice(k + 1).find(x => x.s !== h.s)?.i ?? Infinity); let from = h.i + 1; const at = [];
     for (const f of h.s.features) {
       const all = []; for (let i = h.i + 1; i < end; i++) { const n = headAt(lines, i, headOf(f)); if (n && !at.some(a => a[1] === i)) all.push([i, n]); }
-      // A table can list the same names: the real heading has its text below it. Most features stand in the order of their levels, so look onward first.
-      const real = ([i, n]) => (lines[i + n]?.text.length || 0) > 25 || LEVEL_LINE.test(lines[i + n]?.text || ''), hit = all.find(x => x[0] >= from && real(x)) || all.find(real) || all.find(x => x[0] >= from) || all[0];
+      // A table can list the same names: the real heading has its text below it, in some books after a line such as '6th-level artificer feature'. Most features stand in the order of their levels, so look onward first.
+      const real = ([i, n]) => (lines[i + n]?.text.length || 0) > 25 || LEVEL_LINE.test(lines[i + n]?.text || ''), levelled = ([i, n]) => LEVEL_LINE.test(lines[i + n]?.text || '') || LEVEL_LINE.test(lines[i + n + 1]?.text || '') && !real([i, n]), hit = all.find(x => x[0] >= from && levelled(x)) || all.find(levelled) || all.find(x => x[0] >= from && real(x)) || all.find(real) || all.find(x => x[0] >= from) || all[0];
       if (!hit) continue; at.push([f, ...hit]); from = hit[0] + 1;
     }
     at.sort((a, b) => a[1] - b[1]);
     return { ...h, at, end };
   });
-  return subs.map(s => tries.filter(t => t.s === s).sort((a, b) => b.at.length - a.at.length)[0] || { s, at: [] });
+  return subs.map(s => tries.filter(t => t.s === s).sort((a, b) => b.at.length - a.at.length || levels(lines, b) - levels(lines, a))[0] || { s, at: [] });
 }
+const levels = (lines, t) => t.at.filter(([, i, n]) => LEVEL_LINE.test(lines[i + n]?.text || '')).length;
 const LEVEL_LINE = /^\W*\w{1,5}[- ]?level .*(feature|ability)\W*$/i;
 async function findSubclasses(b) {
   const subs = SUBCLASSES.filter(s => s.source === b.source); let found = [], lines = [];
@@ -212,6 +218,7 @@ async function findSubclasses(b) {
 }
 function subclassesOf(lines, b) {
   return locate(lines, SUBCLASSES.filter(s => s.source === b.source)).filter(f => f.at.length).map(({ s, at, end }) => {
+    const other = l => (s.stops || []).some(x => isHead(l, x));
     let block = [];
     const features = at.map(([f, i, n], k) => {
       const doubts = new Set(), last = k === at.length - 1; let body = lines.slice(i + n, last ? Math.min(end, i + 45) : at[k + 1][1]);
@@ -219,6 +226,7 @@ function subclassesOf(lines, b) {
       const own = body.findIndex(l => /^DANC[IL]NG ITEM$/.test(l.text.trim())); if (own >= 0) { block = body.slice(own); body = body.slice(0, own); }
       if (last) { const stop = body.findIndex((l, j) => j > 1 && /^[A-Z][A-Z' ]{4,}$/.test(l.text.trim())); if (stop > 0) body = body.slice(0, stop); }
       if (LEVEL_LINE.test(body[0]?.text || '')) body = body.slice(1);
+      const stop = s.stops ? body.findIndex((l, j) => j && other(l)) : -1; if (stop > 0) body = body.slice(0, stop);
       const text = polish(f.name, join(body, doubts)), check = [...doubts].filter(w => !FINE.has(low(w)) && new RegExp('\\b' + w + '\\b').test(text));
       return { name: f.name, text, page: lines[i].page, ...(check.length && !f.text ? { check } : {}) };
     });
@@ -271,5 +279,9 @@ const absent = SRD.filter(s => !all.some(x => official(x) === s)); if (absent.le
 const flagged = [...spells, ...feats, ...subclasses.flatMap(s => s.features)].filter(s => s.check); console.log(`Written to private/rulebook.json, with ${beasts.length} beasts. ${flagged.length} entries are marked for a look at the PDF: ${flagged.map(s => s.name).join(', ')}.`);
 if (process.argv.includes('--details')) console.log('text from the PDF instead of the open rules:', fromPdf.join(', '));
 if (process.argv.includes('--details')) fs.writeFileSync(path.join(cache, 'all.json'), JSON.stringify(all));
-const lost = Object.values(FEATS).flat().filter(n => !feats.some(f => f.name === n)); if (lost.length) console.log('Feats not found:', lost.join(', '));
+// For what is missing: the line that looks most like its heading, which says what went wrong.
+const nearest = (n, lines) => { const k = shape(n), best = lines.map(l => [Math.min(far(shape(l.text), k), far(shape(l.text).slice(0, k.length), k) + 1), l]).sort((a, b) => a[0] - b[0])[0]; return best && best[0] <= k.length / 2 ? `${n}: closest is "${best[1].text.slice(0, 40)}", PDF page ${best[1].page}` : `${n}: nothing like it`; };
+const lost = raw.flatMap(b => FEATS[b.id].filter(n => !feats.some(f => f.name === n)).map(n => nearest(n, b.lines.feats))); if (lost.length) console.log('Feats not found:\n  ' + lost.join('\n  '));
+if (absent.length && absent.length < 20) console.log('Spells not found:\n  ' + absent.map(s => nearest(s.name, raw[0].lines.spells)).join('\n  '));
+const thin = subclasses.flatMap(s => s.features.filter(f => f.text && f.text.length < 60).map(f => `${f.name} (${s.name})`)); if (thin.length) console.log('Very short texts, have a look:', thin.join(', '));
 if (process.argv.includes('--details')) { console.log(report.sort((a, b) => b[0] - a[0]).slice(0, 45).map(r => `${(r[0] * 100).toFixed(0)}% ${r[1]} ${r[2]}/${r[3]}: ${r[4]}`).join('\n')); const tally = {}; report.filter(r => r[2] < r[3] * 1.15).forEach(r => r[5].forEach(w => tally[w] = (tally[w] || 0) + 1)); console.log('slips:', Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 90).map(x => x.join(' ')).join(', ')); console.log('doubtful words:', [...spells, ...feats].flatMap(s => (s.check || []).map(w => s.name + ': ' + w)).join('; ')); const seen = {}; all.forEach(s => seen[s.name] = (seen[s.name] || 0) + 1); console.log('twice:', Object.keys(seen).filter(n => seen[n] > 1).join(', '), '| short or empty:', [...spells, ...feats].filter(s => s.text.length < 60 || s.level !== undefined && !(s.time && s.range && s.comps && s.dur)).map(s => s.name).join(', ')); }

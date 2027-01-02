@@ -447,6 +447,8 @@ export function search(list, q) {
   const named = list.filter(e => has(e.name)); return [...named, ...list.filter(e => !named.includes(e) && has(e.name + ' ' + e.find))];
 }
 
+// The list from the rulebook file, plus what the app knows and the file lacks.
+export const withMissing = (read, known, key) => { const have = new Set(read.map(key)); return [...read, ...known.filter(x => !have.has(key(x)))]; };
 // The private file made by tools/make-rulebook.mjs. Returns null for any other file.
 export function readBook(text) {
   const d = JSON.parse(text); if (d?.format !== 'bard-rulebook') return null;

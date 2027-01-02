@@ -84,6 +84,8 @@ assert.ok(feats.every(f => !f.text), 'no feat texts in the public files');
 assert.equal(R.readBook(JSON.stringify(C)), null); assert.throws(() => R.readBook('{"format":"bard-rulebook","spells":1}'));
 assert.deepEqual(R.readBook('{"format":"bard-rulebook","spells":[{"name":"A","level":"3","text":"t"},{}],"feats":[{"name":"B","raises":["cha","x"]}]}'), { format: 'bard-rulebook', spells: [{ name: 'A', text: 't', level: 3, conc: false, ritual: false, classes: [] }], feats: [{ name: 'B', raises: ['cha'] }], beasts: [], subclasses: [] });
 
+assert.deepEqual(R.withMissing([{ name: 'A', text: 'book' }], [{ name: 'A' }, { name: 'B' }], x => x.name), [{ name: 'A', text: 'book' }, { name: 'B' }], 'what the scan missed stays in the list');
+
 // Beast forms
 const beasts = JSON.parse(readFileSync(new URL('./tools/open-beasts.json', import.meta.url), 'utf8'));
 assert.equal(R.crValue('1/4'), .25); assert.equal(R.formLimit('Mass Polymorph', 7), 3.5); assert.equal(R.formLimit('Sleep', 7), null);

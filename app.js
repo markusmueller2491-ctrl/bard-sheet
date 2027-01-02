@@ -573,10 +573,10 @@ document.addEventListener('change', e => {
 $('#dlg').addEventListener('close', () => { if (!$('#dlg').open) view = null; });
 
 render();
-let META = [], SUBMETA = [];
+let META = [], SUBMETA = [], OPEN = [];
 function useBook(book) {
-  BOOK = book; R.readClassTexts(book.subclasses); SRD = onLists(book.spells); SUBS = R.joinSubclasses(SUBMETA, book.subclasses);
-  FEATS = book.feats.map(f => ({ ...f, ...META.find(m => m.name === f.name), text: f.text, source: f.source })).sort((a, b) => a.name.localeCompare(b.name));
+  BOOK = book; R.readClassTexts(book.subclasses); SRD = onLists(R.withMissing(book.spells, OPEN, s => R.spellKey(s.name))); SUBS = R.joinSubclasses(SUBMETA, book.subclasses);
+  FEATS = R.withMissing(book.feats.map(f => ({ ...f, ...META.find(m => m.name === f.name), text: f.text, source: f.source })), META, f => f.name).sort((a, b) => a.name.localeCompare(b.name));
 }
 // Which classes can learn a spell, where the open rules and the scans don't say.
 let LISTS = new Map();
@@ -585,7 +585,7 @@ const onLists = all => { all.forEach(s => { s.classes = [...new Set([...(s.class
 const grantLate = () => { if (C && R.syncGranted(structuredClone(C), SRD)) commit('spells of your subclass', c => R.syncGranted(c, SRD)); };
 Promise.all(['spells.json', 'more.json'].map(f => fetch(f).then(r => r.json()))).then(([srd, more]) => {
   LISTS = new Map(Object.entries(more.spellClasses).map(([n, c]) => [R.spellKey(n), c]));
-  SRD = onLists(srd); META = FEATS = more.feats; CONDITIONS = more.conditions; SUBS = SUBMETA = more.subclasses;
+  SRD = OPEN = onLists(srd); META = FEATS = more.feats; CONDITIONS = more.conditions; SUBS = SUBMETA = more.subclasses;
   const book = store.get('rulebook'); if (book) useBook(R.readBook(book));
   grantLate();
 }).catch(() => { say('!', 'The spell list could not be loaded', 'Open the app once with internet.'); renderTray(); });
