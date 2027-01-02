@@ -15,13 +15,13 @@ function table(rows, widths, { head = true, style = 'Cell' } = {}) {
 function body(C) {
   const out = [], add = (...s) => out.push(...s), h = (t, n = 1) => add(p(t, 'Heading' + n)), list = (...a) => a.filter(Boolean).join(', ');
   const byLevel = (a, b) => a.level - b.level || a.name.localeCompare(b.name);
-  add(p(C.name, 'Title'), p(list(`Level ${C.level} ${R.classOf(C).name.toLowerCase()}`, C.subclass, C.race, C.background, C.alignment), 'Subtitle'));
+  add(p(C.name, 'Title'), p(list(R.multi(C) ? `Level ${C.level}: ${R.classLine(C)}` : `Level ${C.level} ${R.classOf(C).name.toLowerCase()}`, ...R.classesOf(C).map(x => x.subclass), C.race, C.background, C.alignment), 'Subtitle'));
 
   const ab = Object.entries(R.ABILITIES);
   add(table([ab.map(a => a[1]), ab.map(([a]) => [[R.sign(R.abilityMod(C, a))], ` (${C.abilities[a]})`]), ab.map(([a]) => C.saves.includes(a) ? [[`Save ${R.sign(R.save(C, a))}`]] : `Save ${R.sign(R.save(C, a))}`)], ab.map(() => 1), { style: 'Center' }));
-  const facts = [['Armor class', R.ac(C)], ['Hit points', `${C.state.hp} of ${R.hpMax(C)}`], ['Hit dice', `${C.level - C.state.hdUsed} of ${C.level}d${R.hitDie(C)}`], ['Initiative', R.sign(R.initiative(C))], ['Speed', `${R.speed(C)} ft.`], ['Proficiency', R.sign(R.prof(C.level))],
-    ...(R.casting(C) || C.spells.length ? [['Spell save DC', R.spellDC(C)], ['Spell attack', R.sign(R.spellAttack(C))]] : R.classOf(C).dc ? [['Ki save DC', R.spellDC(C)]] : []),
-    ...C.features.filter(f => f.pool && R.nowOf(C, f) && !/DC/.test(R.nowOf(C, f))).map(f => [f.name, R.nowOf(C, f)]), ['Passive perception', R.passive(C, 'perception')], ['Passive investigation', R.passive(C, 'investigation')], ['Passive insight', R.passive(C, 'insight')]];
+  const facts = [['Armor class', R.ac(C)], ['Hit points', `${C.state.hp} of ${R.hpMax(C)}`], ['Hit dice', R.hitDice(C).map(d => `${d.max - d.used} of ${d.max}d${d.die}`).join(', ')], ['Initiative', R.sign(R.initiative(C))], ['Speed', `${R.speed(C)} ft.`], ['Proficiency', R.sign(R.prof(C.level))],
+    ...(R.casters(C).length > 1 ? R.casters(C).flatMap(V => [[`${R.classOf(V).name} spell save DC`, R.spellDC(V)], [`${R.classOf(V).name} spell attack`, R.sign(R.spellAttack(V))]]) : R.casters(C).length || C.spells.length ? [['Spell save DC', R.spellDC(C)], ['Spell attack', R.sign(R.spellAttack(C))]] : []), ...R.classesOf(C).filter(x => R.classOf(x).dc).map(x => ['Ki save DC', R.spellDC(R.as(C, x.class))]),
+    ...C.features.filter(f => f.pool && R.poolOf(C, f) === f && R.nowOf(C, f) && !/DC/.test(R.nowOf(C, f))).map(f => [f.name, R.nowOf(C, f)]), ['Passive perception', R.passive(C, 'perception')], ['Passive investigation', R.passive(C, 'investigation')], ['Passive insight', R.passive(C, 'insight')]];
   while (facts.length % 3) facts.push(['', '']);
   add(table(facts.flatMap((_, i) => i % 3 ? [] : [facts.slice(i, i + 3).map(([n, v]) => [`${n} `, [String(v)]])]), [1, 1, 1], { head: false }));
 
@@ -31,13 +31,13 @@ function body(C) {
 
   if (C.weapons.length) { h('Attacks'); add(table([['Attack', 'To hit', 'Damage', 'Range'], ...C.weapons.map(w => { const a = R.attack(C, w); return [w.name, R.sign(a.hit), `${a.damage.replace('-', '−')} ${w.type || ''}`.trim(), w.range || '']; })], [3, 1, 2, 2])); }
 
-  for (const kind of [...new Set(C.features.map(f => f.kind || 'Other'))]) {
+  for (const kind of [...new Set(C.features.map(f => R.groupOf(C, f)))]) {
     h(`Features: ${kind}`);
-    for (const f of C.features.filter(f => (f.kind || 'Other') === kind)) {
+    for (const f of C.features.filter(f => R.groupOf(C, f) === kind)) {
       const uses = f.uses && R.usesMax(C, f);
       h(f.name, 2);
       const small = list({ action: 'Action', bonus: 'Bonus action', reaction: 'Reaction' }[f.action], uses ? uses >= R.NO_LIMIT ? 'no limit to its uses' : `${uses} ${f.amount ? 'points' : uses === 1 ? 'use' : 'uses'} per ${f.uses.reset === 'short' ? 'short or long' : 'long'} rest` : '', f.pool ? '' : R.nowOf(C, f), f.source);
-      if (small) add(p(small, 'Small')); add(text(R.fill(C, f.text))); for (const o of R.picked(f)) add(p([[`${o.name}. `], String(o.text || (o.source ? `In the ${o.source}.` : '')).replace(/\n+/g, ' ')]));
+      if (small) add(p(small, 'Small')); add(text(R.textOf(C, f))); for (const o of R.picked(f)) add(p([[`${o.name}. `], String(o.text || (o.source ? `In the ${o.source}.` : '')).replace(/\n+/g, ' ')]));
     }
   }
   h('Proficiencies and languages'); add(text(C.proficiencies), p(`Languages: ${C.languages}`));
@@ -51,11 +51,11 @@ function body(C) {
   if (C.notes) { h('Session notes'); add(text(C.notes)); }
 
   if (C.spells.length) {
-    h('Spells'); const slots = R.slotsMax(C).map((n, i) => n && `${n} of ${R.ORD[i + 1]} level`).filter(Boolean); if (slots.length) add(p(`Slots: ${slots.join(', ')}.`)); if (R.casting(C)?.prepares) add(p(`Prepared: ${R.prepared(C)} of ${R.preparesMax(C)}.`));
+    h('Spells'); const slots = R.slotsMax(C).map((n, i) => n && `${n} of ${R.ORD[i + 1]} level`).filter(Boolean), pact = R.pact(C), casters = R.casters(C); if (slots.length) add(p(`Slots: ${slots.join(', ')}.`)); if (pact) add(p(`Pact slots: ${pact.n} of ${R.ORD[pact.level]} level.`)); for (const V of casters) if (R.casting(V).prepares) add(p(`Prepared${casters.length > 1 ? `, ${R.classOf(V).name.toLowerCase()}` : ''}: ${R.prepared(V)} of ${R.preparesMax(V)}.`));
     let level = -1;
     for (const s of [...C.spells].sort(byLevel)) {
       if (s.level !== level) { level = s.level; h(level ? `${R.ORD[level]} level` : 'Cantrips', 2); }
-      h(s.name, 3); add(p(list(s.school, s.time, s.range, s.dur && (s.conc ? 'concentration, ' : '') + s.dur, s.ritual && 'ritual', !R.ready(C, s) && 'not prepared', s.comps, s.source), 'Small'), text(s.text));
+      h(s.name, 3); add(p(list(s.school, s.time, s.range, s.dur && (s.conc ? 'concentration, ' : '') + s.dur, s.ritual && 'ritual', casters.length > 1 && R.classOf(R.spellView(C, s)).name.toLowerCase(), !R.ready(C, s) && 'not prepared', s.comps, s.source), 'Small'), text(s.text));
     }
   }
   return out.join('');

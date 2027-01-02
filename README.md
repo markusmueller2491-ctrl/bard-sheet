@@ -1,9 +1,9 @@
 # Character Sheet
 
-A D&D 5e (2014 rules) character sheet for all twelve classes of the Player's Handbook, made for an iPad at the table. It works offline, and the character stays on the device.
+A D&D 5e (2014 rules) character sheet for the twelve classes of the Player's Handbook and the artificer, multiclassing included, made for an iPad at the table. It works offline, and the character stays on the device.
 
 - `index.html`, `app.css`, `app.js`: the app. `rules.js`: the calculations, tested by `node test.mjs`.
-- `classes.js`: the classes and the choices inside them, as data from the SRD. One class per character: no multiclassing, and no artificer.
+- `classes.js`: the classes and the choices inside them, as data from the SRD. The artificer is not in the SRD: names, levels and numbers only, its texts come from the rulebook file. A character has a first class and, in `also`, any others, each with its own level and subclass.
 - `spells.json`: the 319 spells of the System Reference Document 5.1.
 - `more.json`: condition texts and one subclass per class from the SRD. For other books only names, levels and numbers: subclasses, feats, and which class learns which spell. No text from them.
 - `browse.json`: rules, equipment and magic items from the SRD, for the Browse screen.

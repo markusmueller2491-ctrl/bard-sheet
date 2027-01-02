@@ -2,6 +2,7 @@
 //   node tools/make-rulebook.mjs [folder with the PDFs, private/books if left out] [folder for the page cache]
 // Windows or Mac: read-pages.ps1 and mac.js use the text recognition and spell checker built into each. Nothing leaves this computer.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+import { CLASSES } from '../classes.js';
 import { spawn, spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.dirname(here);
@@ -175,7 +176,8 @@ function featsOf(lines, names, b) {
 }
 
 /* Subclasses: a heading with the subclass's name, followed by the headings of its features in order. The names come from more.json. */
-const SUBCLASSES = MORE.subclasses, READ_ABOUT = 300; // lines: more than any subclass takes
+// A class that is not in the open rules is searched for like a subclass, under its own name.
+const SUBCLASSES = [...Object.entries(CLASSES).filter(([, c]) => c.source).map(([k, c]) => ({ class: k, name: c.name, source: c.source, features: c.features })), ...MORE.subclasses], READ_ABOUT = 300; // lines: more than any subclass takes
 const HEADS = [...new Set(SUBCLASSES.flatMap(s => [s.name, ...s.features.map(f => f.head || f.name)]))].map(shape);
 // A line that is closer to another known heading is that one: Battle Magic is not Battle Master.
 const isHead = (l, name) => { if (!/^[^a-z]*$|^[A-Z]/.test(l.text.trim())) return false; const k = shape(l.text), d = far(k, shape(name)); return d <= (name.length > 12 ? 2 : name.length > 6 ? 1 : 0) && (!d || !HEADS.some(h => Math.abs(h.length - k.length) < d && far(k, h) < d)); };
