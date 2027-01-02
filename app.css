@@ -151,3 +151,7 @@ a { color: inherit; }
   header { gap: 0; } header h1 { font-size: 24px; line-height: 28px; align-self: center; } nav button { padding: 0 4px; } header .tools { margin-right: -4px; } header .tools .link { padding: 0 4px; }
   #tray { flex-wrap: wrap; gap: 8px 12px; } #tray .out { flex: 1 1 60%; } #tray .row { width: 100%; } #tray .row .btn { flex: 1; padding: 4px; }
 }
+/* A spell in the spellbook that is not prepared today */
+.unready .open { color: var(--soft); }
+dialog .end.sticky { position: sticky; bottom: -24px; margin: 20px -24px -24px; padding: 12px 24px; background: var(--bg); border-top: 1px solid var(--rule); }
+.intro { margin-bottom: 16px; }

@@ -1,19 +1,4 @@
 {
- "alsoBard": [
-  "Color Spray",
-  "Command",
-  "Aid",
-  "Enlarge/Reduce",
-  "Mirror Image",
-  "Mass Healing Word",
-  "Slow",
-  "Phantasmal Killer",
-  "Telepathic Bond",
-  "Heroes' Feast",
-  "Prismatic Spray",
-  "Prismatic Wall",
-  "Antipathy/Sympathy"
- ],
  "conditions": {
   "Blinded": "A blinded creature can't see and automatically fails any ability check that requires sight.\nAttack rolls against the creature have advantage, and the creature's attack rolls have disadvantage.",
   "Charmed": "A charmed creature can't attack the charmer or target the charmer with harmful abilities or magical effects.\nThe charmer has advantage on any ability check to interact socially with the creature.",
@@ -31,415 +16,331 @@
   "Unconscious": "An unconscious creature is incapacitated (see the condition), can't move or speak, and is unaware of its surroundings.\nThe creature drops whatever it's holding and falls prone.\nThe creature automatically fails Strength and Dexterity saving throws.\nAttack rolls against the creature have advantage.\nAny attack that hits the creature is a critical hit if the attacker is within 5 feet of the creature."
  },
  "feats": [
-  {
-   "name": "Actor",
-   "raises": [
-    "cha"
-   ],
-   "source": "PHB"
-  },
-  {
-   "name": "Alert",
-   "fx": {
-    "init": 5
-   },
-   "source": "PHB"
-  },
-  {
-   "name": "Crossbow Expert",
-   "source": "PHB"
-  },
-  {
-   "name": "Fey Touched",
-   "raises": [
-    "int",
-    "wis",
-    "cha"
-   ],
-   "source": "TCE"
-  },
-  {
-   "name": "Healer",
-   "source": "PHB"
-  },
-  {
-   "name": "Inspiring Leader",
-   "needs": {
-    "any": [
-     "cha"
-    ],
-    "min": 13
-   },
-   "source": "PHB"
-  },
-  {
-   "name": "Lucky",
-   "uses": {
-    "max": 3,
-    "reset": "long"
-   },
-   "source": "PHB"
-  },
-  {
-   "name": "Magic Initiate",
-   "source": "PHB"
-  },
-  {
-   "name": "Metamagic Adept",
-   "uses": {
-    "max": 2,
-    "reset": "long"
-   },
-   "source": "TCE"
-  },
-  {
-   "name": "Mobile",
-   "fx": {
-    "speed": 10
-   },
-   "source": "PHB"
-  },
-  {
-   "name": "Observant",
-   "raises": [
-    "int",
-    "wis"
-   ],
-   "fx": {
-    "passive": 5
-   },
-   "source": "PHB"
-  },
-  {
-   "name": "Resilient",
-   "raises": [
-    "str",
-    "dex",
-    "con",
-    "int",
-    "wis",
-    "cha"
-   ],
-   "save": true,
-   "source": "PHB"
-  },
-  {
-   "name": "Ritual Caster",
-   "needs": {
-    "any": [
-     "int",
-     "wis"
-    ],
-    "min": 13
-   },
-   "source": "PHB"
-  },
-  {
-   "name": "Shadow Touched",
-   "raises": [
-    "int",
-    "wis",
-    "cha"
-   ],
-   "source": "TCE"
-  },
-  {
-   "name": "Skill Expert",
-   "raises": [
-    "str",
-    "dex",
-    "con",
-    "int",
-    "wis",
-    "cha"
-   ],
-   "source": "TCE"
-  },
-  {
-   "name": "Telekinetic",
-   "raises": [
-    "int",
-    "wis",
-    "cha"
-   ],
-   "action": "bonus",
-   "source": "TCE"
-  },
-  {
-   "name": "Telepathic",
-   "raises": [
-    "int",
-    "wis",
-    "cha"
-   ],
-   "source": "TCE"
-  },
-  {
-   "name": "Tough",
-   "fx": {
-    "hp": 2
-   },
-   "source": "PHB"
-  },
-  {
-   "name": "War Caster",
-   "fx": {
-    "conc": 1
-   },
-   "source": "PHB"
-  },
-  {
-   "name": "Squat Nimbleness",
-   "source": "XGE",
-   "fx": {
-    "speed": 5
-   }
-  }
+  {"name": "Actor", "raises": ["cha"], "source": "PHB"},
+  {"name": "Alert", "fx": {"init": 5}, "source": "PHB"},
+  {"name": "Crossbow Expert", "source": "PHB"},
+  {"name": "Fey Touched", "raises": ["int", "wis", "cha"], "source": "TCE"},
+  {"name": "Healer", "source": "PHB"},
+  {"name": "Inspiring Leader", "needs": {"any": ["cha"], "min": 13}, "source": "PHB"},
+  {"name": "Lucky", "uses": {"max": 3, "reset": "long"}, "source": "PHB"},
+  {"name": "Magic Initiate", "source": "PHB"},
+  {"name": "Metamagic Adept", "uses": {"max": 2, "reset": "long"}, "source": "TCE"},
+  {"name": "Mobile", "fx": {"speed": 10}, "source": "PHB"},
+  {"name": "Observant", "raises": ["int", "wis"], "fx": {"passive": 5}, "source": "PHB"},
+  {"name": "Resilient", "raises": ["str", "dex", "con", "int", "wis", "cha"], "save": true, "source": "PHB"},
+  {"name": "Ritual Caster", "needs": {"any": ["int", "wis"], "min": 13}, "source": "PHB"},
+  {"name": "Shadow Touched", "raises": ["int", "wis", "cha"], "source": "TCE"},
+  {"name": "Skill Expert", "raises": ["str", "dex", "con", "int", "wis", "cha"], "source": "TCE"},
+  {"name": "Telekinetic", "raises": ["int", "wis", "cha"], "action": "bonus", "source": "TCE"},
+  {"name": "Telepathic", "raises": ["int", "wis", "cha"], "source": "TCE"},
+  {"name": "Tough", "fx": {"hp": 2}, "source": "PHB"},
+  {"name": "War Caster", "fx": {"conc": 1}, "source": "PHB"},
+  {"name": "Squat Nimbleness", "source": "XGE", "fx": {"speed": 5}}
  ],
  "subclasses": [
-  {
-   "class": "bard",
-   "name": "College of Lore",
-   "source": "PHB",
-   "note": "Pick your three new skills under Edit character.",
-   "features": [
-    {
-     "level": 3,
-     "name": "Bonus Proficiencies",
-     "text": "When you join the College of Lore at 3rd level, you gain proficiency with three skills of your choice."
-    },
-    {
-     "level": 3,
-     "name": "Cutting Words",
-     "action": "reaction",
-     "spends": "bardic",
-     "roll": "1{bi}",
-     "text": "Also at 3rd level, you learn how to use your wit to distract, confuse, and otherwise sap the confidence and competence of others.\nWhen a creature that you can see within 60 feet of you makes an attack roll, an ability check, or a damage roll, you can use your reaction to expend one of your uses of Bardic Inspiration, rolling a Bardic Inspiration die and subtracting the number rolled from the creature’s roll.\nYou can choose to use this feature after the creature makes its roll, but before the GM determines whether the attack roll or ability check succeeds or fails, or before the creature deals its damage. The creature is immune if it can’t hear you or if it’s immune to being charmed."
-    },
-    {
-     "level": 6,
-     "name": "Additional Magical Secrets",
-     "text": "At 6th level, you learn two spells of your choice from any class. A spell you choose must be of a level you can cast, as shown on the Bard table, or a cantrip. The chosen spells count as bard spells for you but don’t count against the number of bard spells you know."
-    },
-    {
-     "level": 14,
-     "name": "Peerless Skill",
-     "spends": "bardic",
-     "roll": "1{bi}",
-     "text": "Starting at 14th level, when you make an ability check, you can expend one use of Bardic Inspiration. Roll a Bardic Inspiration die and add the number rolled to your ability check. You can choose to do so after you roll the die for the ability check, but before the GM tells you whether you succeed or fail."
-    }
-   ]
-  },
-  {
-   "class": "bard",
-   "name": "College of Valor",
-   "source": "PHB",
-   "proficiencies": "medium armor, shields, martial weapons",
-   "features": [
-    {
-     "level": 3,
-     "name": "Bonus Proficiencies"
-    },
-    {
-     "level": 3,
-     "name": "Combat Inspiration"
-    },
-    {
-     "level": 6,
-     "name": "Extra Attack"
-    },
-    {
-     "level": 14,
-     "name": "Battle Magic",
-     "action": "bonus"
-    }
-   ]
-  },
-  {
-   "class": "bard",
-   "name": "College of Glamour",
-   "source": "XGE",
-   "features": [
-    {
-     "level": 3,
-     "name": "Mantle of Inspiration",
-     "action": "bonus",
-     "spends": "bardic"
-    },
-    {
-     "level": 3,
-     "name": "Enthralling Performance",
-     "uses": {
-      "max": "1",
-      "reset": "short"
-     }
-    },
-    {
-     "level": 6,
-     "name": "Mantle of Majesty",
-     "action": "bonus",
-     "uses": {
-      "max": "1",
-      "reset": "long"
-     }
-    },
-    {
-     "level": 14,
-     "name": "Unbreakable Majesty",
-     "action": "bonus",
-     "uses": {
-      "max": "1",
-      "reset": "short"
-     }
-    }
-   ]
-  },
-  {
-   "class": "bard",
-   "name": "College of Swords",
-   "source": "XGE",
-   "proficiencies": "medium armor, scimitar",
-   "note": "Choose your fighting style with your DM and note it in the feature.",
-   "features": [
-    {
-     "level": 3,
-     "name": "Bonus Proficiencies"
-    },
-    {
-     "level": 3,
-     "name": "Fighting Style"
-    },
-    {
-     "level": 3,
-     "name": "Blade Flourish",
-     "spends": "bardic",
-     "roll": "1{bi}"
-    },
-    {
-     "level": 6,
-     "name": "Extra Attack"
-    },
-    {
-     "level": 14,
-     "name": "Master’s Flourish"
-    }
-   ]
-  },
-  {
-   "class": "bard",
-   "name": "College of Whispers",
-   "source": "XGE",
-   "features": [
-    {
-     "level": 3,
-     "name": "Psychic Blades",
-     "spends": "bardic",
-     "roll": "{blades}"
-    },
-    {
-     "level": 3,
-     "name": "Words of Terror",
-     "uses": {
-      "max": "1",
-      "reset": "short"
-     }
-    },
-    {
-     "level": 6,
-     "name": "Mantle of Whispers",
-     "action": "reaction",
-     "uses": {
-      "max": "1",
-      "reset": "short"
-     }
-    },
-    {
-     "level": 14,
-     "name": "Shadow Lore",
-     "action": "action",
-     "uses": {
-      "max": "1",
-      "reset": "long"
-     }
-    }
-   ]
-  },
-  {
-   "class": "bard",
-   "name": "College of Creation",
-   "source": "TCE",
-   "features": [
-    {
-     "level": 3,
-     "name": "Mote of Potential"
-    },
-    {
-     "level": 3,
-     "name": "Performance of Creation",
-     "action": "action",
-     "uses": {
-      "max": "1",
-      "reset": "long"
-     }
-    },
-    {
-     "level": 6,
-     "name": "Animating Performance",
-     "action": "action",
-     "uses": {
-      "max": "1",
-      "reset": "long"
-     }
-    },
-    {
-     "level": 14,
-     "name": "Creative Crescendo"
-    }
-   ]
-  },
-  {
-   "class": "bard",
-   "name": "College of Eloquence",
-   "source": "TCE",
-   "features": [
-    {
-     "level": 3,
-     "name": "Silver Tongue",
-     "min10": [
-      "persuasion",
-      "deception"
-     ]
-    },
-    {
-     "level": 3,
-     "name": "Unsettling Words",
-     "action": "bonus",
-     "spends": "bardic",
-     "roll": "1{bi}"
-    },
-    {
-     "level": 6,
-     "name": "Unfailing Inspiration"
-    },
-    {
-     "level": 6,
-     "name": "Universal Speech",
-     "action": "action",
-     "uses": {
-      "max": "1",
-      "reset": "long"
-     }
-    },
-    {
-     "level": 14,
-     "name": "Infectious Inspiration",
-     "action": "reaction",
-     "uses": {
-      "max": "cha",
-      "reset": "long"
-     }
-    }
-   ]
-  }
- ]
+  {"class": "barbarian", "name": "Path of the Berserker", "source": "SRD 5.1", "features": [{"level": 3, "name": "Frenzy", "text": "Starting when you choose this path at 3rd level, you can go into a frenzy when you rage. If you do so, for the duration of your rage you can make a single melee weapon attack as a bonus action on each of your turns after this one. When your rage ends, you suffer one level of exhaustion (as described in appendix A)."}, {"level": 6, "name": "Mindless Rage", "text": "Beginning at 6th level, you can’t be charmed or frightened while raging. If you are charmed or frightened when you enter your rage, the effect is suspended for the duration of the rage."}, {"level": 10, "name": "Intimidating Presence", "action": "action", "text": "Beginning at 10th level, you can use your action to frighten someone with your menacing presence. When you do so, choose one creature that you can see within 30 feet of you. If the creature can see or hear you, it must succeed on a Wisdom saving throw (DC equal to 8 + your proficiency bonus + your Charisma modifier) or be frightened of you until the end of your next turn. On subsequent turns, you can use your action to extend the duration of this effect on the frightened creature until the end of your next turn. This effect ends if the creature ends its turn out of line of sight or more than 60 feet away from you.\nIf the creature succeeds on its saving throw, you can’t use this feature on that creature again for 24 hours."}, {"level": 14, "name": "Retaliation", "action": "reaction", "text": "Starting at 14th level, when you take damage from a creature that is within 5 feet of you, you can use your reaction to make a melee weapon attack against that creature."}]},
+  {"class": "barbarian", "name": "Path of the Totem Warrior", "source": "PHB", "features": [{"level": 3, "name": "Spirit Seeker"}, {"level": 3, "name": "Totem Spirit"}, {"level": 6, "name": "Aspect of the Beast"}, {"level": 10, "name": "Spirit Walker"}, {"level": 14, "name": "Totemic Attunement"}]},
+  {"class": "barbarian", "name": "Path of the Ancestral Guardian", "source": "XGE", "features": [{"level": 3, "name": "Ancestral Protectors"}, {"level": 6, "name": "Spirit Shield", "action": "reaction", "roll": {"6": "2d6", "10": "3d6", "14": "4d6"}}, {"level": 10, "name": "Consult the Spirits", "uses": {"max": "1", "reset": "short"}}, {"level": 14, "name": "Vengeful Ancestors"}]},
+  {"class": "barbarian", "name": "Path of the Storm Herald", "source": "XGE", "features": [{"level": 3, "name": "Storm Aura", "action": "bonus"}, {"level": 6, "name": "Storm Soul"}, {"level": 10, "name": "Shielding Storm"}, {"level": 14, "name": "Raging Storm"}]},
+  {"class": "barbarian", "name": "Path of the Zealot", "source": "XGE", "features": [{"level": 3, "name": "Divine Fury", "roll": "1d6+{level/2}"}, {"level": 3, "name": "Warrior of the Gods"}, {"level": 6, "name": "Fanatical Focus"}, {"level": 10, "name": "Zealous Presence", "action": "bonus", "uses": {"max": "1", "reset": "long"}}, {"level": 14, "name": "Rage beyond Death"}]},
+  {"class": "barbarian", "name": "Path of the Beast", "source": "TCE", "features": [{"level": 3, "name": "Form of the Beast"}, {"level": 6, "name": "Bestial Soul"}, {"level": 10, "name": "Infectious Fury", "uses": {"max": "prof", "reset": "long"}}, {"level": 14, "name": "Call the Hunt", "uses": {"max": "prof", "reset": "long"}}]},
+  {"class": "barbarian", "name": "Path of Wild Magic", "source": "TCE", "features": [{"level": 3, "name": "Magic Awareness", "action": "action", "uses": {"max": "prof", "reset": "long"}}, {"level": 3, "name": "Wild Surge"}, {"level": 6, "name": "Bolstering Magic", "action": "action", "uses": {"max": "prof", "reset": "long"}}, {"level": 10, "name": "Unstable Backlash", "action": "reaction"}, {"level": 14, "name": "Controlled Surge"}]},
+  {"class": "bard", "name": "College of Lore", "source": "PHB", "note": "Pick your three new skills under Edit character.", "features": [{"level": 3, "name": "Bonus Proficiencies", "text": "When you join the College of Lore at 3rd level, you gain proficiency with three skills of your choice."}, {"level": 3, "name": "Cutting Words", "action": "reaction", "spends": "bardic", "roll": "1{bi}", "text": "Also at 3rd level, you learn how to use your wit to distract, confuse, and otherwise sap the confidence and competence of others.\nWhen a creature that you can see within 60 feet of you makes an attack roll, an ability check, or a damage roll, you can use your reaction to expend one of your uses of Bardic Inspiration, rolling a Bardic Inspiration die and subtracting the number rolled from the creature’s roll.\nYou can choose to use this feature after the creature makes its roll, but before the GM determines whether the attack roll or ability check succeeds or fails, or before the creature deals its damage. The creature is immune if it can’t hear you or if it’s immune to being charmed."}, {"level": 6, "name": "Additional Magical Secrets", "text": "At 6th level, you learn two spells of your choice from any class. A spell you choose must be of a level you can cast, as shown on the Bard table, or a cantrip. The chosen spells count as bard spells for you but don’t count against the number of bard spells you know."}, {"level": 14, "name": "Peerless Skill", "spends": "bardic", "roll": "1{bi}", "text": "Starting at 14th level, when you make an ability check, you can expend one use of Bardic Inspiration. Roll a Bardic Inspiration die and add the number rolled to your ability check. You can choose to do so after you roll the die for the ability check, but before the GM tells you whether you succeed or fail."}]},
+  {"class": "bard", "name": "College of Valor", "source": "PHB", "proficiencies": "medium armor, shields, martial weapons", "features": [{"level": 3, "name": "Bonus Proficiencies"}, {"level": 3, "name": "Combat Inspiration"}, {"level": 6, "name": "Extra Attack"}, {"level": 14, "name": "Battle Magic", "action": "bonus"}]},
+  {"class": "bard", "name": "College of Glamour", "source": "XGE", "features": [{"level": 3, "name": "Mantle of Inspiration", "action": "bonus", "spends": "bardic"}, {"level": 3, "name": "Enthralling Performance", "uses": {"max": "1", "reset": "short"}}, {"level": 6, "name": "Mantle of Majesty", "action": "bonus", "uses": {"max": "1", "reset": "long"}}, {"level": 14, "name": "Unbreakable Majesty", "action": "bonus", "uses": {"max": "1", "reset": "short"}}]},
+  {"class": "bard", "name": "College of Swords", "source": "XGE", "proficiencies": "medium armor, scimitar", "note": "Choose your fighting style with your DM and note it in the feature.", "features": [{"level": 3, "name": "Bonus Proficiencies"}, {"level": 3, "name": "Fighting Style"}, {"level": 3, "name": "Blade Flourish", "spends": "bardic", "roll": "1{bi}"}, {"level": 6, "name": "Extra Attack"}, {"level": 14, "name": "Master’s Flourish"}]},
+  {"class": "bard", "name": "College of Whispers", "source": "XGE", "features": [{"level": 3, "name": "Psychic Blades", "spends": "bardic", "roll": "{blades}"}, {"level": 3, "name": "Words of Terror", "uses": {"max": "1", "reset": "short"}}, {"level": 6, "name": "Mantle of Whispers", "action": "reaction", "uses": {"max": "1", "reset": "short"}}, {"level": 14, "name": "Shadow Lore", "action": "action", "uses": {"max": "1", "reset": "long"}}]},
+  {"class": "bard", "name": "College of Creation", "source": "TCE", "features": [{"level": 3, "name": "Mote of Potential"}, {"level": 3, "name": "Performance of Creation", "action": "action", "uses": {"max": "1", "reset": "long"}}, {"level": 6, "name": "Animating Performance", "action": "action", "uses": {"max": "1", "reset": "long"}}, {"level": 14, "name": "Creative Crescendo"}]},
+  {"class": "bard", "name": "College of Eloquence", "source": "TCE", "features": [{"level": 3, "name": "Silver Tongue", "min10": ["persuasion", "deception"]}, {"level": 3, "name": "Unsettling Words", "action": "bonus", "spends": "bardic", "roll": "1{bi}"}, {"level": 6, "name": "Unfailing Inspiration"}, {"level": 6, "name": "Universal Speech", "action": "action", "uses": {"max": "1", "reset": "long"}}, {"level": 14, "name": "Infectious Inspiration", "action": "reaction", "uses": {"max": "cha", "reset": "long"}}]},
+  {"class": "cleric", "name": "Life Domain", "source": "SRD 5.1", "proficiencies": "heavy armor", "spells": {"1": ["Bless", "Cure Wounds"], "3": ["Lesser Restoration", "Spiritual Weapon"], "5": ["Beacon of Hope", "Revivify"], "7": ["Death Ward", "Guardian of Faith"], "9": ["Mass Cure Wounds", "Raise Dead"]}, "features": [{"level": 1, "name": "Bonus Proficiency", "text": "When you choose this domain at 1st level, you gain proficiency with heavy armor."}, {"level": 1, "name": "Disciple of Life", "text": "Also starting at 1st level, your healing spells are more effective. Whenever you use a spell of 1st level or higher to restore hit points to a creature, the creature regains additional hit points equal to 2 + the spell’s level."}, {"level": 2, "name": "Preserve Life", "action": "action", "spends": "channel", "now": "{level*5} hit points", "text": "Starting at 2nd level, you can use your Channel Divinity to heal the badly injured.\nAs an action, you present your holy symbol and evoke healing energy that can restore a number of hit points equal to five times your cleric level.\nChoose any creatures within 30 feet of you, and divide those hit points among them. This feature can restore a creature to no more than half of its hit point maximum. You can’t use this feature on an undead or a construct."}, {"level": 6, "name": "Blessed Healer", "text": "Beginning at 6th level, the healing spells you cast on others heal you as well. When you cast a spell of 1st level or higher that restores hit points to a creature other than you, you regain hit points equal to 2 + the spell’s level."}, {"level": 8, "name": "Divine Strike", "roll": {"8": "1d8", "14": "2d8"}, "text": "At 8th level, you gain the ability to infuse your weapon strikes with divine energy. Once on each of your turns when you hit a creature with a weapon attack, you can cause the attack to deal an extra 1d8 radiant damage to the target. When you reach 14th level, the extra damage increases to 2d8."}, {"level": 17, "name": "Supreme Healing", "text": "Starting at 17th level, when you would normally roll one or more dice to restore hit points with a spell, you instead use the highest number possible for each die. For example, instead of restoring 2d6 hit points to a creature, you restore 12."}]},
+  {"class": "cleric", "name": "Knowledge Domain", "source": "PHB", "features": [{"level": 1, "name": "Blessings of Knowledge"}, {"level": 2, "name": "Knowledge of the Ages", "head": "Channel Divinity: Knowledge of the Ages", "spends": "channel", "action": "action"}, {"level": 6, "name": "Read Thoughts", "head": "Channel Divinity: Read Thoughts", "spends": "channel", "action": "action"}, {"level": 8, "name": "Potent Spellcasting"}, {"level": 17, "name": "Visions of the Past", "uses": {"max": "1", "reset": "short"}}], "spells": {"1": ["Command", "Identify"], "3": ["Augury", "Suggestion"], "5": ["Nondetection", "Speak with Dead"], "7": ["Arcane Eye", "Confusion"], "9": ["Legend Lore", "Scrying"]}},
+  {"class": "cleric", "name": "Light Domain", "source": "PHB", "features": [{"level": 1, "name": "Bonus Cantrip"}, {"level": 1, "name": "Warding Flare", "action": "reaction", "uses": {"max": "wis", "reset": "long"}}, {"level": 2, "name": "Radiance of the Dawn", "head": "Channel Divinity: Radiance of the Dawn", "spends": "channel", "action": "action"}, {"level": 6, "name": "Improved Flare"}, {"level": 8, "name": "Potent Spellcasting"}, {"level": 17, "name": "Corona of Light", "action": "action"}], "spells": {"1": ["Burning Hands", "Faerie Fire"], "3": ["Flaming Sphere", "Scorching Ray"], "5": ["Daylight", "Fireball"], "7": ["Guardian of Faith", "Wall of Fire"], "9": ["Flame Strike", "Scrying"]}},
+  {"class": "cleric", "name": "Nature Domain", "source": "PHB", "proficiencies": "heavy armor", "features": [{"level": 1, "name": "Acolyte of Nature"}, {"level": 1, "name": "Bonus Proficiency"}, {"level": 2, "name": "Charm Animals and Plants", "head": "Channel Divinity: Charm Animals and Plants", "spends": "channel", "action": "action"}, {"level": 6, "name": "Dampen Elements", "action": "reaction"}, {"level": 8, "name": "Divine Strike", "roll": {"8": "1d8", "14": "2d8"}}, {"level": 17, "name": "Master of Nature", "action": "bonus"}], "spells": {"1": ["Animal Friendship", "Speak with Animals"], "3": ["Barkskin", "Spike Growth"], "5": ["Plant Growth", "Wind Wall"], "7": ["Dominate Beast", "Grasping Vine"], "9": ["Insect Plague", "Tree Stride"]}},
+  {"class": "cleric", "name": "Tempest Domain", "source": "PHB", "proficiencies": "martial weapons, heavy armor", "features": [{"level": 1, "name": "Bonus Proficiencies"}, {"level": 1, "name": "Wrath of the Storm", "action": "reaction", "uses": {"max": "wis", "reset": "long"}}, {"level": 2, "name": "Destructive Wrath", "head": "Channel Divinity: Destructive Wrath", "spends": "channel"}, {"level": 6, "name": "Thunderbolt Strike"}, {"level": 8, "name": "Divine Strike", "roll": {"8": "1d8", "14": "2d8"}}, {"level": 17, "name": "Stormborn"}], "spells": {"1": ["Fog Cloud", "Thunderwave"], "3": ["Gust of Wind", "Shatter"], "5": ["Call Lightning", "Sleet Storm"], "7": ["Control Water", "Ice Storm"], "9": ["Destructive Wave", "Insect Plague"]}},
+  {"class": "cleric", "name": "Trickery Domain", "source": "PHB", "features": [{"level": 1, "name": "Blessing of the Trickster", "action": "action"}, {"level": 2, "name": "Invoke Duplicity", "head": "Channel Divinity: Invoke Duplicity", "spends": "channel", "action": "action"}, {"level": 6, "name": "Cloak of Shadows", "head": "Channel Divinity: Cloak of Shadows", "spends": "channel", "action": "action"}, {"level": 8, "name": "Divine Strike", "roll": {"8": "1d8", "14": "2d8"}}, {"level": 17, "name": "Improved Duplicity"}], "spells": {"1": ["Charm Person", "Disguise Self"], "3": ["Mirror Image", "Pass Without Trace"], "5": ["Blink", "Dispel Magic"], "7": ["Dimension Door", "Polymorph"], "9": ["Dominate Person", "Modify Memory"]}},
+  {"class": "cleric", "name": "War Domain", "source": "PHB", "proficiencies": "martial weapons, heavy armor", "features": [{"level": 1, "name": "Bonus Proficiencies"}, {"level": 1, "name": "War Priest", "action": "bonus", "uses": {"max": "wis", "reset": "long"}}, {"level": 2, "name": "Guided Strike", "head": "Channel Divinity: Guided Strike", "spends": "channel"}, {"level": 6, "name": "War God’s Blessing", "head": "Channel Divinity: War God’s Blessing", "spends": "channel", "action": "reaction"}, {"level": 8, "name": "Divine Strike", "roll": {"8": "1d8", "14": "2d8"}}, {"level": 17, "name": "Avatar of Battle"}], "spells": {"1": ["Divine Favor", "Shield of Faith"], "3": ["Magic Weapon", "Spiritual Weapon"], "5": ["Crusader's Mantle", "Spirit Guardians"], "7": ["Freedom of Movement", "Stoneskin"], "9": ["Flame Strike", "Hold Monster"]}},
+  {"class": "cleric", "name": "Forge Domain", "source": "XGE", "proficiencies": "heavy armor, smith’s tools", "features": [{"level": 1, "name": "Bonus Proficiencies"}, {"level": 1, "name": "Blessing of the Forge", "uses": {"max": "1", "reset": "long"}}, {"level": 2, "name": "Artisan’s Blessing", "head": "Channel Divinity: Artisan’s Blessing", "spends": "channel"}, {"level": 6, "name": "Soul of the Forge"}, {"level": 8, "name": "Divine Strike", "roll": {"8": "1d8", "14": "2d8"}}, {"level": 17, "name": "Saint of Forge and Fire"}], "spells": {"1": ["Identify", "Searing Smite"], "3": ["Heat Metal", "Magic Weapon"], "5": ["Elemental Weapon", "Protection From Energy"], "7": ["Fabricate", "Wall of Fire"], "9": ["Animate Objects", "Creation"]}},
+  {"class": "cleric", "name": "Grave Domain", "source": "XGE", "features": [{"level": 1, "name": "Circle of Mortality"}, {"level": 1, "name": "Eyes of the Grave", "action": "action", "uses": {"max": "wis", "reset": "long"}}, {"level": 2, "name": "Path to the Grave", "head": "Channel Divinity: Path to the Grave", "spends": "channel", "action": "action"}, {"level": 6, "name": "Sentinel at Death’s Door", "action": "reaction", "uses": {"max": "wis", "reset": "long"}}, {"level": 8, "name": "Potent Spellcasting"}, {"level": 17, "name": "Keeper of Souls"}], "spells": {"1": ["Bane", "False Life"], "3": ["Gentle Repose", "Ray of Enfeeblement"], "5": ["Revivify", "Vampiric Touch"], "7": ["Blight", "Death Ward"], "9": ["Antilife Shell", "Raise Dead"]}},
+  {"class": "cleric", "name": "Order Domain", "source": "TCE", "proficiencies": "heavy armor", "features": [{"level": 1, "name": "Bonus Proficiencies"}, {"level": 1, "name": "Voice of Authority"}, {"level": 2, "name": "Order’s Demand", "head": "Channel Divinity: Order’s Demand", "spends": "channel", "action": "action"}, {"level": 6, "name": "Embodiment of the Law", "uses": {"max": "wis", "reset": "long"}}, {"level": 8, "name": "Divine Strike", "roll": {"8": "1d8", "14": "2d8"}}, {"level": 17, "name": "Order’s Wrath"}], "spells": {"1": ["Command", "Heroism"], "3": ["Hold Person", "Zone of Truth"], "5": ["Mass Healing Word", "Slow"], "7": ["Compulsion", "Locate Creature"], "9": ["Commune", "Dominate Person"]}},
+  {"class": "cleric", "name": "Peace Domain", "source": "TCE", "features": [{"level": 1, "name": "Implement of Peace"}, {"level": 1, "name": "Emboldening Bond", "action": "action", "uses": {"max": "prof", "reset": "long"}}, {"level": 2, "name": "Balm of Peace", "head": "Channel Divinity: Balm of Peace", "spends": "channel", "action": "action"}, {"level": 6, "name": "Protective Bond"}, {"level": 8, "name": "Potent Spellcasting"}, {"level": 17, "name": "Expansive Bond"}], "spells": {"1": ["Heroism", "Sanctuary"], "3": ["Aid", "Warding Bond"], "5": ["Beacon of Hope", "Sending"], "7": ["Aura of Purity", "Resilient Sphere"], "9": ["Greater Restoration", "Telepathic Bond"]}},
+  {"class": "cleric", "name": "Twilight Domain", "source": "TCE", "proficiencies": "martial weapons, heavy armor", "features": [{"level": 1, "name": "Bonus Proficiencies"}, {"level": 1, "name": "Eyes of Night"}, {"level": 1, "name": "Vigilant Blessing", "action": "action"}, {"level": 2, "name": "Twilight Sanctuary", "head": "Channel Divinity: Twilight Sanctuary", "spends": "channel", "action": "action"}, {"level": 6, "name": "Steps of Night", "action": "bonus", "uses": {"max": "prof", "reset": "long"}}, {"level": 8, "name": "Divine Strike", "roll": {"8": "1d8", "14": "2d8"}}, {"level": 17, "name": "Twilight Shroud"}], "spells": {"1": ["Faerie Fire", "Sleep"], "3": ["Moonbeam", "See Invisibility"], "5": ["Aura of Vitality", "Tiny Hut"], "7": ["Aura of Life", "Greater Invisibility"], "9": ["Circle of Power", "Mislead"]}},
+  {"class": "druid", "name": "Circle of the Land", "source": "SRD 5.1", "note": "Your bonus cantrip goes in under Spells; mark it as extra.", "features": [{"level": 2, "name": "Bonus Cantrip", "text": "When you choose this circle at 2nd level, you learn one additional druid cantrip of your choice."}, {"level": 2, "name": "Natural Recovery", "uses": {"max": "1", "reset": "long"}, "now": "up to {level+1/2} slot levels", "text": "Starting at 2nd level, you can regain some of your magical energy by sitting in meditation and communing with nature. During a short rest, you choose expended spell slots to recover. The spell slots can have a combined level that is equal to or less than half your druid level (rounded up), and none of the slots can be 6th level or higher. You can’t use this feature again until you finish a long rest.\nFor example, when you are a 4th-level druid, you can recover up to two levels worth of spell slots. You can recover either a 2nd-level slot or two 1st-level slots."}, {"level": 3, "name": "Circle Spells", "choose": {"n": {"3": 1}, "from": "lands"}, "text": "Your mystical connection to the land infuses you with the ability to cast certain spells. At 3rd, 5th, 7th, and 9th level you gain access to circle spells connected to the land where you became a druid.\nChoose that land, arctic, coast, desert, forest, grassland, mountain, or swamp, and consult the associated list of spells.\nOnce you gain access to a circle spell, you always have it prepared, and it doesn’t count against the number of spells you can prepare each day. If you gain access to a spell that doesn’t appear on the druid spell list, the spell is nonetheless a druid spell for you."}, {"level": 6, "name": "Land’s Stride", "text": "Starting at 6th level, moving through nonmagical difficult terrain costs you no extra movement. You can also pass through nonmagical plants without being slowed by them and without taking damage from them if they have thorns, spines, or a similar hazard.\nIn addition, you have advantage on saving throws against plants that are magically created or manipulated to impede movement, such those created by the entangle spell."}, {"level": 10, "name": "Nature’s Ward", "text": "When you reach 10th level, you can’t be charmed or frightened by elementals or fey, and you are immune to poison and disease."}, {"level": 14, "name": "Nature’s Sanctuary", "text": "When you reach 14th level, creatures of the natural world sense your connection to nature and become hesitant to attack you. When a beast or plant creature attacks you, that creature must make a Wisdom saving throw against your druid spell save DC. On a failed save, the creature must choose a different target, or the attack automatically misses. On a successful save, the creature is immune to this effect for 24 hours. The creature is aware of this effect before it makes its attack against you."}]},
+  {"class": "druid", "name": "Circle of the Moon", "source": "PHB", "features": [{"level": 2, "name": "Combat Wild Shape", "action": "bonus"}, {"level": 2, "name": "Circle Forms", "now": {"2": "CR 1", "6": "CR {level/3}"}}, {"level": 6, "name": "Primal Strike"}, {"level": 10, "name": "Elemental Wild Shape"}, {"level": 14, "name": "Thousand Forms"}]},
+  {"class": "druid", "name": "Circle of Dreams", "source": "XGE", "features": [{"level": 2, "name": "Balm of the Summer Court", "action": "bonus", "uses": {"max": "level", "reset": "long"}, "pool": true, "amount": true, "now": "d6"}, {"level": 6, "name": "Hearth of Moonlight and Shadow"}, {"level": 10, "name": "Hidden Paths", "action": "bonus", "uses": {"max": "wis", "reset": "long"}}, {"level": 14, "name": "Walker in Dreams"}]},
+  {"class": "druid", "name": "Circle of the Shepherd", "source": "XGE", "features": [{"level": 2, "name": "Speech of the Woods"}, {"level": 2, "name": "Spirit Totem", "action": "bonus", "uses": {"max": "1", "reset": "short"}}, {"level": 6, "name": "Mighty Summoner"}, {"level": 10, "name": "Guardian Spirit"}, {"level": 14, "name": "Faithful Summons", "uses": {"max": "1", "reset": "long"}}]},
+  {"class": "druid", "name": "Circle of Spores", "source": "TCE", "features": [{"level": 2, "name": "Circle Spells"}, {"level": 2, "name": "Halo of Spores", "action": "reaction", "roll": {"2": "1d4", "6": "1d6", "10": "1d8", "14": "1d10"}}, {"level": 2, "name": "Symbiotic Entity", "action": "action", "spends": "wild-shape"}, {"level": 6, "name": "Fungal Infestation", "action": "reaction", "uses": {"max": "wis", "reset": "long"}}, {"level": 10, "name": "Spreading Spores", "action": "bonus"}, {"level": 14, "name": "Fungal Body"}], "spells": {"2": ["Chill Touch"], "3": ["Blindness/Deafness", "Gentle Repose"], "5": ["Animate Dead", "Gaseous Form"], "7": ["Blight", "Confusion"], "9": ["Cloudkill", "Contagion"]}},
+  {"class": "druid", "name": "Circle of Stars", "source": "TCE", "features": [{"level": 2, "name": "Star Map", "uses": {"max": "prof", "reset": "long"}}, {"level": 2, "name": "Starry Form", "action": "bonus", "spends": "wild-shape"}, {"level": 6, "name": "Cosmic Omen", "action": "reaction", "uses": {"max": "prof", "reset": "long"}}, {"level": 10, "name": "Twinkling Constellations"}, {"level": 14, "name": "Full of Stars"}], "spells": {"2": ["Guidance", "Guiding Bolt"]}},
+  {"class": "druid", "name": "Circle of Wildfire", "source": "TCE", "features": [{"level": 2, "name": "Circle Spells"}, {"level": 2, "name": "Summon Wildfire Spirit", "action": "action", "spends": "wild-shape"}, {"level": 6, "name": "Enhanced Bond"}, {"level": 10, "name": "Cauterizing Flames", "action": "reaction", "uses": {"max": "prof", "reset": "long"}}, {"level": 14, "name": "Blazing Revival", "uses": {"max": "1", "reset": "long"}}], "spells": {"2": ["Burning Hands", "Cure Wounds"], "3": ["Flaming Sphere", "Scorching Ray"], "5": ["Plant Growth", "Revivify"], "7": ["Aura of Life", "Fire Shield"], "9": ["Flame Strike", "Mass Cure Wounds"]}},
+  {"class": "fighter", "name": "Champion", "source": "SRD 5.1", "features": [{"level": 3, "name": "Improved Critical", "critOn": 19, "text": "Beginning when you choose this archetype at 3rd level, your weapon attacks score a critical hit on a roll of 19 or 20."}, {"level": 7, "name": "Remarkable Athlete", "half": ["str", "dex", "con"], "text": "Starting at 7th level, you can add half your proficiency bonus (round up) to any Strength, Dexterity, or Constitution check you make that doesn’t already use your proficiency bonus. In addition, when you make a running long jump, the distance you can cover increases by a number of feet equal to your Strength modifier."}, {"level": 10, "name": "Additional Fighting Style", "choose": {"n": {"10": 1}, "from": "fighter-styles"}, "text": "At 10th level, you can choose a second option from the Fighting Style class feature."}, {"level": 15, "name": "Superior Critical", "critOn": 18, "text": "Starting at 15th level, your weapon attacks score a critical hit on a roll of 18-20."}, {"level": 18, "name": "Survivor", "text": "At 18th level, you attain the pinnacle of resilience in battle. At the start of each of your turns, you regain hit points equal to 5 + your Constitution modifier if you have no more than half of your hit points left. You don’t gain this benefit if you have 0 hit points."}]},
+  {"class": "fighter", "name": "Battle Master", "source": "PHB", "features": [{"level": 3, "name": "Combat Superiority", "pool": true, "uses": {"max": {"3": 4, "7": 5, "15": 6}, "reset": "short"}, "now": {"3": "d8, save DC {mdc}", "10": "d10, save DC {mdc}", "18": "d12, save DC {mdc}"}, "choose": {"n": {"3": 3, "7": 5, "10": 7, "15": 9}, "from": "maneuvers"}}, {"level": 3, "name": "Student of War"}, {"level": 7, "name": "Know Your Enemy"}, {"level": 10, "name": "Improved Combat Superiority"}, {"level": 15, "name": "Relentless"}]},
+  {"class": "fighter", "name": "Eldritch Knight", "source": "PHB", "cast": {"ability": "int", "type": "third", "list": "wizard", "cantrips": [0, 0, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3], "known": [0, 0, 3, 4, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 11, 11, 12, 13]}, "note": "Most of your spells have to be abjurations or evocations.", "features": [{"level": 3, "name": "Spellcasting"}, {"level": 3, "name": "Weapon Bond", "action": "bonus"}, {"level": 7, "name": "War Magic", "action": "bonus"}, {"level": 10, "name": "Eldritch Strike"}, {"level": 15, "name": "Arcane Charge"}, {"level": 18, "name": "Improved War Magic"}]},
+  {"class": "fighter", "name": "Arcane Archer", "source": "XGE", "features": [{"level": 3, "name": "Arcane Archer Lore"}, {"level": 3, "name": "Arcane Shot", "uses": {"max": "2", "reset": "short"}, "pool": true, "choose": {"n": {"3": 2, "7": 3, "10": 4, "15": 5, "18": 6}, "from": "arcane-shots"}}, {"level": 7, "name": "Magic Arrow"}, {"level": 7, "name": "Curving Shot", "action": "bonus"}, {"level": 15, "name": "Ever-Ready Shot"}]},
+  {"class": "fighter", "name": "Cavalier", "source": "XGE", "features": [{"level": 3, "name": "Bonus Proficiency"}, {"level": 3, "name": "Born to the Saddle"}, {"level": 3, "name": "Unwavering Mark", "uses": {"max": "str", "reset": "long"}}, {"level": 7, "name": "Warding Maneuver", "action": "reaction", "uses": {"max": "con", "reset": "long"}}, {"level": 10, "name": "Hold the Line"}, {"level": 15, "name": "Ferocious Charger"}, {"level": 18, "name": "Vigilant Defender"}]},
+  {"class": "fighter", "name": "Samurai", "source": "XGE", "features": [{"level": 3, "name": "Bonus Proficiency"}, {"level": 3, "name": "Fighting Spirit", "action": "bonus", "uses": {"max": "3", "reset": "long"}, "pool": true, "now": {"3": "5 temporary hit points", "10": "10 temporary hit points", "15": "15 temporary hit points"}}, {"level": 7, "name": "Elegant Courtier"}, {"level": 10, "name": "Tireless Spirit"}, {"level": 15, "name": "Rapid Strike"}, {"level": 18, "name": "Strength before Death", "action": "reaction", "uses": {"max": "1", "reset": "long"}}]},
+  {"class": "fighter", "name": "Psi Warrior", "source": "TCE", "features": [{"level": 3, "name": "Psionic Power", "uses": {"max": "prof*2", "reset": "long"}, "pool": true, "now": {"3": "d6", "5": "d8", "11": "d10", "17": "d12"}}, {"level": 7, "name": "Telekinetic Adept"}, {"level": 10, "name": "Guarded Mind"}, {"level": 15, "name": "Bulwark of Force", "action": "bonus"}, {"level": 18, "name": "Telekinetic Master", "action": "action"}]},
+  {"class": "fighter", "name": "Rune Knight", "source": "TCE", "proficiencies": "smith’s tools", "features": [{"level": 3, "name": "Bonus Proficiencies"}, {"level": 3, "name": "Rune Carver", "choose": {"n": {"3": 2, "7": 3, "10": 4, "15": 5}, "from": "runes"}}, {"level": 3, "name": "Giant’s Might", "action": "bonus", "uses": {"max": "prof", "reset": "long"}}, {"level": 7, "name": "Runic Shield", "action": "reaction", "uses": {"max": "prof", "reset": "long"}}, {"level": 10, "name": "Great Stature"}, {"level": 15, "name": "Master of Runes"}, {"level": 18, "name": "Runic Juggernaut"}]},
+  {"class": "monk", "name": "Way of the Open Hand", "source": "SRD 5.1", "features": [{"level": 3, "name": "Open Hand Technique", "text": "Starting when you choose this tradition at 3rd level, you can manipulate your enemy’s ki when you harness your own. Whenever you hit a creature with one of the attacks granted by your Flurry of Blows, you can impose one of the following effects on that target:\n• It must succeed on a Dexterity saving throw or be knocked prone.\n• It must make a Strength saving throw. If it fails, you can push it up to 15 feet away from you.\n• It can’t take reactions until the end of your next turn."}, {"level": 6, "name": "Wholeness of Body", "action": "action", "uses": {"max": "1", "reset": "long"}, "roll": "{level*3}", "heals": true, "text": "At 6th level, you gain the ability to heal yourself. As an action, you can regain hit points equal to three times your monk level. You must finish a long rest before you can use this feature again."}, {"level": 11, "name": "Tranquility", "text": "Beginning at 11th level, you can enter a special meditation that surrounds you with an aura of peace. At the end of a long rest, you gain the effect of a sanctuary spell that lasts until the start of your next long rest (the spell can end early as normal). The saving throw DC for the spell equals 8 + your Wisdom modifier + your proficiency bonus."}, {"level": 17, "name": "Quivering Palm", "spends": "ki", "cost": 3, "text": "At 17th level, you gain the ability to set up lethal vibrations in someone’s body. When you hit a creature with an unarmed strike, you can spend 3 ki points to start these imperceptible vibrations, which last for a number of days equal to your monk level. The vibrations are harmless unless you use your action to end them. To do so, you and the target must be on the same plane of existence. When you use this action, the creature must make a Constitution saving throw. If it fails, it is reduced to 0 hit points. If it succeeds, it takes 10d10 necrotic damage.\nYou can have only one creature under the effect of this feature at a time. You can choose to end the vibrations harmlessly without using an action."}]},
+  {"class": "monk", "name": "Way of Shadow", "source": "PHB", "features": [{"level": 3, "name": "Shadow Arts", "action": "action", "spends": "ki", "cost": 2}, {"level": 6, "name": "Shadow Step", "action": "bonus"}, {"level": 11, "name": "Cloak of Shadows", "action": "action"}, {"level": 17, "name": "Opportunist", "action": "reaction"}]},
+  {"class": "monk", "name": "Way of the Four Elements", "source": "PHB", "note": "You also know Elemental Attunement.", "features": [{"level": 3, "name": "Disciple of the Elements", "choose": {"n": {"3": 1, "6": 2, "11": 3, "17": 4}, "from": "disciplines"}}]},
+  {"class": "monk", "name": "Way of the Drunken Master", "source": "XGE", "proficiencies": "brewer’s supplies", "features": [{"level": 3, "name": "Bonus Proficiencies"}, {"level": 3, "name": "Drunken Technique"}, {"level": 6, "name": "Tipsy Sway"}, {"level": 11, "name": "Drunkard’s Luck", "spends": "ki", "cost": 2}, {"level": 17, "name": "Intoxicated Frenzy"}]},
+  {"class": "monk", "name": "Way of the Kensei", "source": "XGE", "features": [{"level": 3, "name": "Path of the Kensei"}, {"level": 6, "name": "One with the Blade"}, {"level": 11, "name": "Sharpen the Blade", "action": "bonus"}, {"level": 17, "name": "Unerring Accuracy"}]},
+  {"class": "monk", "name": "Way of the Sun Soul", "source": "XGE", "features": [{"level": 3, "name": "Radiant Sun Bolt"}, {"level": 6, "name": "Searing Arc Strike", "action": "bonus", "spends": "ki", "cost": 2}, {"level": 11, "name": "Searing Sunburst", "action": "action"}, {"level": 17, "name": "Sun Shield"}]},
+  {"class": "monk", "name": "Way of Mercy", "source": "TCE", "proficiencies": "herbalism kit", "features": [{"level": 3, "name": "Implements of Mercy"}, {"level": 3, "name": "Hand of Healing", "action": "action", "spends": "ki", "roll": "1{martial}+{wis}"}, {"level": 3, "name": "Hand of Harm", "spends": "ki", "roll": "1{martial}+{wis}"}, {"level": 6, "name": "Physician’s Touch"}, {"level": 11, "name": "Flurry of Healing and Harm"}, {"level": 17, "name": "Hand of Ultimate Mercy", "action": "action", "spends": "ki", "cost": 5}]},
+  {"class": "monk", "name": "Way of the Astral Self", "source": "TCE", "features": [{"level": 3, "name": "Arms of the Astral Self", "action": "bonus", "spends": "ki"}, {"level": 6, "name": "Visage of the Astral Self", "action": "bonus", "spends": "ki"}, {"level": 11, "name": "Body of the Astral Self"}, {"level": 17, "name": "Awakened Astral Self", "action": "bonus", "spends": "ki", "cost": 5}]},
+  {"class": "paladin", "name": "Oath of Devotion", "source": "SRD 5.1", "spells": {"3": ["Protection from Evil and Good", "Sanctuary"], "5": ["Lesser Restoration", "Zone of Truth"], "9": ["Beacon of Hope", "Dispel Magic"], "13": ["Freedom of Movement", "Guardian of Faith"], "17": ["Commune", "Flame Strike"]}, "features": [{"level": 3, "name": "Sacred Weapon", "action": "action", "spends": "channel", "text": "As an action, you can imbue one weapon that you are holding with positive energy, using your Channel Divinity. For 1 minute, you add your Charisma modifier to attack rolls made with that weapon (with a minimum bonus of +1). The weapon also emits bright light in a 20-foot radius and dim light 20 feet beyond that. If the weapon is not already magical, it becomes magical for the duration.\nYou can end this effect on your turn as part of any other action. If you are no longer holding or carrying this weapon, or if you fall unconscious, this effect ends."}, {"level": 3, "name": "Turn the Unholy", "action": "action", "spends": "channel", "text": "As an action, you present your holy symbol and speak a prayer censuring fiends and undead, using your Channel Divinity. Each fiend or undead that can see or hear you within 30 feet of you must make a Wisdom saving throw. If the creature fails its saving throw, it is turned for 1 minute or until it takes damage.\nA turned creature must spend its turns trying to move as far away from you as it can, and it can’t willingly move to a space within 30 feet of you. It also can’t take reactions. For its action, it can use only the Dash action or try to escape from an effect that prevents it from moving. If there’s nowhere to move, the creature can use the Dodge action."}, {"level": 7, "name": "Aura of Devotion", "text": "Starting at 7th level, you and friendly creatures within 10 feet of you can’t be charmed while you are conscious.\nAt 18th level, the range of this aura increases to 30 feet."}, {"level": 15, "name": "Purity of Spirit", "text": "Beginning at 15th level, you are always under the effects of a protection from evil and good spell."}, {"level": 20, "name": "Holy Nimbus", "action": "action", "uses": {"max": "1", "reset": "long"}, "text": "At 20th level, as an action, you can emanate an aura of sunlight. For 1 minute, bright light shines from you in a 30-foot radius, and dim light shines 30 feet beyond that.\nWhenever an enemy creature starts its turn in the bright light, the creature takes 10 radiant damage.\nIn addition, for the duration, you have advantage on saving throws against spells cast by fiends or undead."}]},
+  {"class": "paladin", "name": "Oath of the Ancients", "source": "PHB", "features": [{"level": 3, "name": "Nature’s Wrath, Turn the Faithless", "head": "Channel Divinity", "spends": "channel"}, {"level": 7, "name": "Aura of Warding"}, {"level": 15, "name": "Undying Sentinel", "uses": {"max": "1", "reset": "long"}}, {"level": 20, "name": "Elder Champion", "action": "action", "uses": {"max": "1", "reset": "long"}}], "spells": {"3": ["Ensnaring Strike", "Speak with Animals"], "5": ["Misty Step", "Moonbeam"], "9": ["Plant Growth", "Protection From Energy"], "13": ["Ice Storm", "Stoneskin"], "17": ["Commune With Nature", "Tree Stride"]}},
+  {"class": "paladin", "name": "Oath of Vengeance", "source": "PHB", "features": [{"level": 3, "name": "Abjure Enemy, Vow of Enmity", "head": "Channel Divinity", "spends": "channel"}, {"level": 7, "name": "Relentless Avenger"}, {"level": 15, "name": "Soul of Vengeance", "action": "reaction"}, {"level": 20, "name": "Avenging Angel", "action": "action", "uses": {"max": "1", "reset": "long"}}], "spells": {"3": ["Bane", "Hunter's Mark"], "5": ["Hold Person", "Misty Step"], "9": ["Haste", "Protection From Energy"], "13": ["Banishment", "Dimension Door"], "17": ["Hold Monster", "Scrying"]}},
+  {"class": "paladin", "name": "Oath of Conquest", "source": "XGE", "features": [{"level": 3, "name": "Conquering Presence, Guided Strike", "head": "Channel Divinity", "spends": "channel"}, {"level": 7, "name": "Aura of Conquest"}, {"level": 15, "name": "Scornful Rebuke"}, {"level": 20, "name": "Invincible Conqueror", "action": "action", "uses": {"max": "1", "reset": "long"}}], "spells": {"3": ["Armor of Agathys", "Command"], "5": ["Hold Person", "Spiritual Weapon"], "9": ["Bestow Curse", "Fear"], "13": ["Dominate Beast", "Stoneskin"], "17": ["Cloudkill", "Dominate Person"]}},
+  {"class": "paladin", "name": "Oath of Redemption", "source": "XGE", "features": [{"level": 3, "name": "Emissary of Peace, Rebuke the Violent", "head": "Channel Divinity", "spends": "channel"}, {"level": 7, "name": "Aura of the Guardian", "action": "reaction"}, {"level": 15, "name": "Protective Spirit"}, {"level": 20, "name": "Emissary of Redemption"}], "spells": {"3": ["Sanctuary", "Sleep"], "5": ["Calm Emotions", "Hold Person"], "9": ["Counterspell", "Hypnotic Pattern"], "13": ["Resilient Sphere", "Stoneskin"], "17": ["Hold Monster", "Wall of Force"]}},
+  {"class": "paladin", "name": "Oath of Glory", "source": "TCE", "features": [{"level": 3, "name": "Peerless Athlete, Inspiring Smite", "head": "Channel Divinity", "spends": "channel"}, {"level": 7, "name": "Aura of Alacrity", "fx": {"speed": 10}}, {"level": 15, "name": "Glorious Defense", "action": "reaction", "uses": {"max": "cha", "reset": "long"}}, {"level": 20, "name": "Living Legend", "action": "bonus", "uses": {"max": "1", "reset": "long"}}], "spells": {"3": ["Guiding Bolt", "Heroism"], "5": ["Enhance Ability", "Magic Weapon"], "9": ["Haste", "Protection From Energy"], "13": ["Compulsion", "Freedom of Movement"], "17": ["Commune", "Flame Strike"]}},
+  {"class": "paladin", "name": "Oath of the Watchers", "source": "TCE", "features": [{"level": 3, "name": "Watcher’s Will, Abjure the Extraplanar", "head": "Channel Divinity", "spends": "channel"}, {"level": 7, "name": "Aura of the Sentinel", "fx": {"init": "prof"}}, {"level": 15, "name": "Vigilant Rebuke", "action": "reaction"}, {"level": 20, "name": "Mortal Bulwark", "action": "bonus", "uses": {"max": "1", "reset": "long"}}], "spells": {"3": ["Alarm", "Detect Magic"], "5": ["Moonbeam", "See Invisibility"], "9": ["Counterspell", "Nondetection"], "13": ["Aura of Purity", "Banishment"], "17": ["Hold Monster", "Scrying"]}},
+  {"class": "ranger", "name": "Hunter", "source": "SRD 5.1", "features": [{"level": 3, "name": "Hunter’s Prey", "choose": {"n": {"3": 1}, "from": "hunters-prey"}, "text": "At 3rd level, you gain one of the following features of your choice."}, {"level": 7, "name": "Defensive Tactics", "choose": {"n": {"7": 1}, "from": "defensive-tactics"}, "text": "At 7th level, you gain one of the following features of your choice."}, {"level": 11, "name": "Multiattack", "choose": {"n": {"11": 1}, "from": "multiattack"}, "text": "At 11th level, you gain one of the following features of your choice."}, {"level": 15, "name": "Superior Hunter’s Defense", "choose": {"n": {"15": 1}, "from": "superior-hunters-defense"}, "text": "At 15th level, you gain one of the following features of your choice."}]},
+  {"class": "ranger", "name": "Beast Master", "source": "PHB", "features": [{"level": 3, "name": "Ranger’s Companion"}, {"level": 7, "name": "Exceptional Training", "action": "bonus"}, {"level": 11, "name": "Bestial Fury"}, {"level": 15, "name": "Share Spells"}]},
+  {"class": "ranger", "name": "Gloom Stalker", "source": "XGE", "features": [{"level": 3, "name": "Gloom Stalker Magic"}, {"level": 3, "name": "Dread Ambusher", "fx": {"init": "wis"}}, {"level": 3, "name": "Umbral Sight"}, {"level": 7, "name": "Iron Mind", "gives": {"saves": ["wis"]}}, {"level": 11, "name": "Stalker’s Flurry"}, {"level": 15, "name": "Shadowy Dodge", "action": "reaction"}], "spells": {"3": ["Disguise Self"], "5": ["Rope Trick"], "9": ["Fear"], "13": ["Greater Invisibility"], "17": ["Seeming"]}},
+  {"class": "ranger", "name": "Horizon Walker", "source": "XGE", "features": [{"level": 3, "name": "Horizon Walker Magic"}, {"level": 3, "name": "Detect Portal", "action": "action", "uses": {"max": "1", "reset": "short"}}, {"level": 3, "name": "Planar Warrior", "action": "bonus", "roll": {"3": "1d8", "11": "2d8"}}, {"level": 7, "name": "Ethereal Step", "action": "bonus", "uses": {"max": "1", "reset": "short"}}, {"level": 11, "name": "Distant Strike"}, {"level": 15, "name": "Spectral Defense", "action": "reaction"}], "spells": {"3": ["Protection from Evil and Good"], "5": ["Misty Step"], "9": ["Haste"], "13": ["Banishment"], "17": ["Teleportation Circle"]}},
+  {"class": "ranger", "name": "Monster Slayer", "source": "XGE", "features": [{"level": 3, "name": "Monster Slayer Magic"}, {"level": 3, "name": "Hunter’s Sense", "action": "action", "uses": {"max": "wis", "reset": "long"}}, {"level": 3, "name": "Slayer’s Prey", "action": "bonus", "roll": "1d6"}, {"level": 7, "name": "Supernatural Defense"}, {"level": 11, "name": "Magic-User’s Nemesis", "action": "reaction", "uses": {"max": "1", "reset": "short"}}, {"level": 15, "name": "Slayer’s Counter", "action": "reaction"}], "spells": {"3": ["Protection from Evil and Good"], "5": ["Zone of Truth"], "9": ["Magic Circle"], "13": ["Banishment"], "17": ["Hold Monster"]}},
+  {"class": "ranger", "name": "Fey Wanderer", "source": "TCE", "features": [{"level": 3, "name": "Dreadful Strikes", "roll": {"3": "1d4", "11": "1d6"}}, {"level": 3, "name": "Fey Wanderer Magic"}, {"level": 3, "name": "Otherworldly Glamour"}, {"level": 7, "name": "Beguiling Twist", "action": "reaction"}, {"level": 11, "name": "Fey Reinforcements", "uses": {"max": "1", "reset": "long"}}, {"level": 15, "name": "Misty Wanderer", "uses": {"max": "wis", "reset": "long"}}], "spells": {"3": ["Charm Person"], "5": ["Misty Step"], "9": ["Dispel Magic"], "13": ["Dimension Door"], "17": ["Mislead"]}},
+  {"class": "ranger", "name": "Swarmkeeper", "source": "TCE", "features": [{"level": 3, "name": "Gathered Swarm"}, {"level": 3, "name": "Swarmkeeper Magic"}, {"level": 7, "name": "Writhing Tide", "action": "bonus", "uses": {"max": "prof", "reset": "long"}}, {"level": 11, "name": "Mighty Swarm"}, {"level": 15, "name": "Swarming Dispersal", "action": "reaction", "uses": {"max": "prof", "reset": "long"}}], "spells": {"3": ["Mage Hand", "Faerie Fire"], "5": ["Web"], "9": ["Gaseous Form"], "13": ["Arcane Eye"], "17": ["Insect Plague"]}},
+  {"class": "rogue", "name": "Thief", "source": "SRD 5.1", "features": [{"level": 3, "name": "Fast Hands", "text": "Starting at 3rd level, you can use the bonus action granted by your Cunning Action to make a Dexterity (Sleight of Hand) check, use your thieves’ tools to disarm a trap or open a lock, or take the Use an Object action."}, {"level": 3, "name": "Second-Story Work", "text": "When you choose this archetype at 3rd level, you gain the ability to climb faster than normal; climbing no longer costs you extra movement.\nIn addition, when you make a running jump, the distance you cover increases by a number of feet equal to your Dexterity modifier."}, {"level": 9, "name": "Supreme Sneak", "text": "Starting at 9th level, you have advantage on a Dexterity (Stealth) check if you move no more than half your speed on the same turn."}, {"level": 13, "name": "Use Magic Device", "text": "By 13th level, you have learned enough about the workings of magic that you can improvise the use of items even when they are not intended for you. You ignore all class, race, and level requirements on the use of magic items."}, {"level": 17, "name": "Thief’s Reflexes", "text": "When you reach 17th level, you have become adept at laying ambushes and quickly escaping danger. You can take two turns during the first round of any combat. You take your first turn at your normal initiative and your second turn at your initiative minus 10. You can’t use this feature when you are surprised."}]},
+  {"class": "rogue", "name": "Assassin", "source": "PHB", "proficiencies": "disguise kit, poisoner’s kit", "features": [{"level": 3, "name": "Bonus Proficiencies"}, {"level": 3, "name": "Assassinate"}, {"level": 9, "name": "Infiltration Expertise"}, {"level": 13, "name": "Impostor"}, {"level": 17, "name": "Death Strike"}]},
+  {"class": "rogue", "name": "Arcane Trickster", "source": "PHB", "cast": {"ability": "int", "type": "third", "list": "wizard", "cantrips": [0, 0, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], "known": [0, 0, 3, 4, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 11, 11, 12, 13]}, "note": "One of your cantrips is Mage Hand. Most of your spells have to be enchantments or illusions.", "features": [{"level": 3, "name": "Spellcasting"}, {"level": 3, "name": "Mage Hand Legerdemain", "action": "bonus"}, {"level": 9, "name": "Magical Ambush"}, {"level": 13, "name": "Versatile Trickster", "action": "bonus"}, {"level": 17, "name": "Spell Thief", "action": "reaction", "uses": {"max": "1", "reset": "long"}}]},
+  {"class": "rogue", "name": "Inquisitive", "source": "XGE", "features": [{"level": 3, "name": "Ear for Deceit"}, {"level": 3, "name": "Eye for Detail", "action": "bonus"}, {"level": 3, "name": "Insightful Fighting", "action": "bonus"}, {"level": 9, "name": "Steady Eye"}, {"level": 13, "name": "Unerring Eye", "action": "action", "uses": {"max": "wis", "reset": "long"}}, {"level": 17, "name": "Eye for Weakness"}]},
+  {"class": "rogue", "name": "Mastermind", "source": "XGE", "proficiencies": "disguise kit, forgery kit", "features": [{"level": 3, "name": "Master of Intrigue"}, {"level": 3, "name": "Master of Tactics", "action": "bonus"}, {"level": 9, "name": "Insightful Manipulator"}, {"level": 13, "name": "Misdirection", "action": "reaction"}, {"level": 17, "name": "Soul of Deceit"}]},
+  {"class": "rogue", "name": "Scout", "source": "XGE", "features": [{"level": 3, "name": "Skirmisher", "action": "reaction"}, {"level": 3, "name": "Survivalist"}, {"level": 9, "name": "Superior Mobility", "fx": {"speed": 10}}, {"level": 13, "name": "Ambush Master"}, {"level": 17, "name": "Sudden Strike", "action": "bonus"}]},
+  {"class": "rogue", "name": "Swashbuckler", "source": "XGE", "features": [{"level": 3, "name": "Fancy Footwork"}, {"level": 3, "name": "Rakish Audacity", "fx": {"init": "cha"}}, {"level": 9, "name": "Panache", "action": "action"}, {"level": 13, "name": "Elegant Maneuver", "action": "bonus"}, {"level": 17, "name": "Master Duelist", "uses": {"max": "1", "reset": "short"}}]},
+  {"class": "rogue", "name": "Phantom", "source": "TCE", "features": [{"level": 3, "name": "Whispers of the Dead"}, {"level": 3, "name": "Wails from the Grave", "uses": {"max": "prof", "reset": "long"}}, {"level": 9, "name": "Tokens of the Departed", "action": "reaction"}, {"level": 13, "name": "Ghost Walk", "action": "bonus", "uses": {"max": "1", "reset": "long"}}, {"level": 17, "name": "Death’s Friend"}]},
+  {"class": "rogue", "name": "Soulknife", "source": "TCE", "features": [{"level": 3, "name": "Psionic Power", "uses": {"max": "prof*2", "reset": "long"}, "pool": true, "now": {"3": "d6", "5": "d8", "11": "d10", "17": "d12"}}, {"level": 3, "name": "Psychic Blades"}, {"level": 9, "name": "Soul Blades"}, {"level": 13, "name": "Psychic Veil", "action": "action", "uses": {"max": "1", "reset": "long"}}, {"level": 17, "name": "Rend Mind", "uses": {"max": "1", "reset": "long"}}]},
+  {"class": "sorcerer", "name": "Draconic Bloodline", "source": "SRD 5.1", "armor": {"name": "Draconic Resilience", "base": 13, "bonus": 0}, "features": [{"level": 1, "name": "Dragon Ancestor", "choose": {"n": {"1": 1}, "from": "dragons"}, "text": "At 1st level, you choose one type of dragon as your ancestor. The damage type associated with each dragon is used by features you gain later.\nYou can speak, read, and write Draconic. Additionally, whenever you make a Charisma check when interacting with dragons, your proficiency bonus is doubled if it applies to the check."}, {"level": 1, "name": "Draconic Resilience", "fx": {"hp": 1}, "text": "As magic flows through your body, it causes physical traits of your dragon ancestors to emerge. At 1st level, your hit point maximum increases by 1 and increases by 1 again whenever you gain a level in this class.\nAdditionally, parts of your skin are covered by a thin sheen of dragon-like scales. When you aren’t wearing armor, your AC equals 13 + your Dexterity modifier."}, {"level": 6, "name": "Elemental Affinity", "text": "Starting at 6th level, when you cast a spell that deals damage of the type associated with your draconic ancestry, you can add your Charisma modifier to one damage roll of that spell. At the same time, you can spend 1 sorcery point to gain resistance to that damage type for 1 hour."}, {"level": 14, "name": "Dragon Wings", "action": "bonus", "text": "At 14th level, you gain the ability to sprout a pair of dragon wings from your back, gaining a flying speed equal to your current speed. You can create these wings as a bonus action on your turn. They last until you dismiss them as a bonus action on your turn.\nYou can’t manifest your wings while wearing armor unless the armor is made to accommodate them, and clothing not made to accommodate your wings might be destroyed when you manifest them."}, {"level": 18, "name": "Draconic Presence", "action": "action", "spends": "sorcery", "cost": 5, "text": "Beginning at 18th level, you can channel the dread presence of your dragon ancestor, causing those around you to become awestruck or frightened. As an action, you can spend 5 sorcery points to draw on this power and exude an aura of awe or fear (your choice) to a distance of 60 feet. For 1 minute or until you lose your concentration (as if you were casting a concentration spell), each hostile creature that starts its turn in this aura must succeed on a Wisdom saving throw or be charmed (if you chose awe) or frightened (if you chose fear) until the aura ends. A creature that succeeds on this saving throw is immune to your aura for 24 hours."}]},
+  {"class": "sorcerer", "name": "Wild Magic", "source": "PHB", "features": [{"level": 1, "name": "Wild Magic Surge"}, {"level": 1, "name": "Tides of Chaos", "uses": {"max": "1", "reset": "long"}}, {"level": 6, "name": "Bend Luck", "action": "reaction", "spends": "sorcery", "cost": 2, "roll": "1d4"}, {"level": 14, "name": "Controlled Chaos"}, {"level": 18, "name": "Spell Bombardment"}]},
+  {"class": "sorcerer", "name": "Divine Soul", "source": "XGE", "lists": ["cleric"], "features": [{"level": 1, "name": "Divine Magic"}, {"level": 1, "name": "Favored by the Gods", "uses": {"max": "1", "reset": "short"}, "roll": "2d4"}, {"level": 6, "name": "Empowered Healing", "spends": "sorcery"}, {"level": 14, "name": "Otherworldly Wings", "action": "bonus"}, {"level": 18, "name": "Unearthly Recovery", "action": "bonus", "uses": {"max": "1", "reset": "long"}}]},
+  {"class": "sorcerer", "name": "Shadow Magic", "source": "XGE", "features": [{"level": 1, "name": "Eyes of the Dark"}, {"level": 1, "name": "Strength of the Grave", "uses": {"max": "1", "reset": "long"}}, {"level": 6, "name": "Hound of Ill Omen", "action": "bonus", "spends": "sorcery", "cost": 3}, {"level": 14, "name": "Shadow Walk", "action": "bonus"}, {"level": 18, "name": "Umbral Form", "action": "bonus", "spends": "sorcery", "cost": 6}]},
+  {"class": "sorcerer", "name": "Storm Sorcery", "source": "XGE", "features": [{"level": 1, "name": "Wind Speaker"}, {"level": 1, "name": "Tempestuous Magic", "action": "bonus"}, {"level": 6, "name": "Heart of the Storm"}, {"level": 6, "name": "Storm Guide"}, {"level": 14, "name": "Storm’s Fury", "action": "reaction"}, {"level": 18, "name": "Wind Soul"}]},
+  {"class": "sorcerer", "name": "Aberrant Mind", "source": "TCE", "features": [{"level": 1, "name": "Psionic Spells"}, {"level": 1, "name": "Telepathic Speech", "action": "bonus"}, {"level": 6, "name": "Psionic Sorcery"}, {"level": 6, "name": "Psychic Defenses"}, {"level": 14, "name": "Revelation in Flesh", "action": "bonus"}, {"level": 18, "name": "Warping Implosion", "action": "action", "uses": {"max": "1", "reset": "long"}}], "spells": {"1": ["Arms of Hadar", "Dissonant Whispers", "Mind Sliver"], "3": ["Calm Emotions", "Detect Thoughts"], "5": ["Hunger of Hadar", "Sending"], "7": ["Black Tentacles", "Summon Aberration"], "9": ["Telepathic Bond", "Telekinesis"]}},
+  {"class": "sorcerer", "name": "Clockwork Soul", "source": "TCE", "features": [{"level": 1, "name": "Clockwork Magic"}, {"level": 1, "name": "Restore Balance", "action": "reaction", "uses": {"max": "prof", "reset": "long"}}, {"level": 6, "name": "Bastion of Law", "action": "action"}, {"level": 14, "name": "Trance of Order", "action": "bonus", "uses": {"max": "1", "reset": "long"}}, {"level": 18, "name": "Clockwork Cavalcade", "action": "action", "uses": {"max": "1", "reset": "long"}}], "spells": {"1": ["Alarm", "Protection from Evil and Good"], "3": ["Aid", "Lesser Restoration"], "5": ["Dispel Magic", "Protection From Energy"], "7": ["Freedom of Movement", "Summon Construct"], "9": ["Greater Restoration", "Wall of Force"]}},
+  {"class": "warlock", "name": "The Fiend", "source": "SRD 5.1", "expands": ["Burning Hands", "Command", "Blindness/Deafness", "Scorching Ray", "Fireball", "Stinking Cloud", "Fire Shield", "Wall of Fire", "Flame Strike", "Hallow"], "features": [{"level": 1, "name": "Dark One’s Blessing", "text": "Starting at 1st level, when you reduce a hostile creature to 0 hit points, you gain temporary hit points equal to your Charisma modifier + your warlock level (minimum of 1)."}, {"level": 6, "name": "Dark One’s Own Luck", "uses": {"max": "1", "reset": "short"}, "roll": "1d10", "text": "Starting at 6th level, you can call on your patron to alter fate in your favor. When you make an ability check or a saving throw, you can use this feature to add a d10 to your roll. You can do so after seeing the initial roll but before any of the roll’s effects occur.\nOnce you use this feature, you can’t use it again until you finish a short or long rest."}, {"level": 10, "name": "Fiendish Resilience", "text": "Starting at 10th level, you can choose one damage type when you finish a short or long rest. You gain resistance to that damage type until you choose a different one with this feature. Damage from magical weapons or silver weapons ignores this resistance."}, {"level": 14, "name": "Hurl Through Hell", "uses": {"max": "1", "reset": "long"}, "text": "Starting at 14th level, when you hit a creature with an attack, you can use this feature to instantly transport the target through the lower planes. The creature disappears and hurtles through a nightmare landscape.\nAt the end of your next turn, the target returns to the space it previously occupied, or the nearest unoccupied space. If the target is not a fiend, it takes 10d10 psychic damage as it reels from its horrific experience.\nOnce you use this feature, you can’t use it again until you finish a long rest."}]},
+  {"class": "warlock", "name": "The Archfey", "source": "PHB", "features": [{"level": 1, "name": "Fey Presence", "action": "action", "uses": {"max": "1", "reset": "short"}}, {"level": 6, "name": "Misty Escape", "action": "reaction", "uses": {"max": "1", "reset": "short"}}, {"level": 10, "name": "Beguiling Defenses"}, {"level": 14, "name": "Dark Delirium", "action": "action", "uses": {"max": "1", "reset": "short"}}], "expands": ["Faerie Fire", "Sleep", "Calm Emotions", "Phantasmal Force", "Blink", "Plant Growth", "Dominate Beast", "Greater Invisibility", "Dominate Person", "Seeming"]},
+  {"class": "warlock", "name": "The Great Old One", "source": "PHB", "features": [{"level": 1, "name": "Awakened Mind"}, {"level": 6, "name": "Entropic Ward", "action": "reaction", "uses": {"max": "1", "reset": "short"}}, {"level": 10, "name": "Thought Shield"}, {"level": 14, "name": "Create Thrall", "action": "action"}], "expands": ["Dissonant Whispers", "Hideous Laughter", "Detect Thoughts", "Phantasmal Force", "Clairvoyance", "Sending", "Dominate Beast", "Black Tentacles", "Dominate Person", "Telekinesis"]},
+  {"class": "warlock", "name": "The Celestial", "source": "XGE", "features": [{"level": 1, "name": "Bonus Cantrips"}, {"level": 1, "name": "Healing Light", "action": "bonus", "uses": {"max": "level+1", "reset": "long"}, "pool": true, "amount": true, "now": "d6"}, {"level": 6, "name": "Radiant Soul"}, {"level": 10, "name": "Celestial Resilience"}, {"level": 14, "name": "Searing Vengeance", "uses": {"max": "1", "reset": "long"}}], "spells": {"1": ["Light", "Sacred Flame"]}, "expands": ["Cure Wounds", "Guiding Bolt", "Flaming Sphere", "Lesser Restoration", "Daylight", "Revivify", "Guardian of Faith", "Wall of Fire", "Flame Strike", "Greater Restoration"]},
+  {"class": "warlock", "name": "The Hexblade", "source": "XGE", "proficiencies": "medium armor, shields, martial weapons", "features": [{"level": 1, "name": "Hexblade’s Curse", "action": "bonus", "uses": {"max": "1", "reset": "short"}}, {"level": 1, "name": "Hex Warrior"}, {"level": 6, "name": "Accursed Specter", "uses": {"max": "1", "reset": "long"}}, {"level": 10, "name": "Armor of Hexes", "action": "reaction"}, {"level": 14, "name": "Master of Hexes"}], "expands": ["Shield", "Wrathful Smite", "Blur", "Branding Smite", "Blink", "Elemental Weapon", "Phantasmal Killer", "Staggering Smite", "Banishing Smite", "Cone of Cold"]},
+  {"class": "warlock", "name": "The Fathomless", "source": "TCE", "features": [{"level": 1, "name": "Tentacle of the Deeps", "action": "bonus", "uses": {"max": "prof", "reset": "long"}, "roll": {"1": "1d8", "10": "2d8"}}, {"level": 1, "name": "Gift of the Sea"}, {"level": 6, "name": "Oceanic Soul"}, {"level": 6, "name": "Guardian Coil", "action": "reaction"}, {"level": 10, "name": "Grasping Tentacles"}, {"level": 14, "name": "Fathomless Plunge", "action": "action", "uses": {"max": "1", "reset": "short"}}], "expands": ["Create or Destroy Water", "Thunderwave", "Gust of Wind", "Silence", "Lightning Bolt", "Sleet Storm", "Control Water", "Summon Elemental", "Arcane Hand", "Cone of Cold"]},
+  {"class": "warlock", "name": "The Genie", "source": "TCE", "note": "The list shows the extra spells of all four kinds of genie. Pick only those of yours.", "features": [{"level": 1, "name": "Genie’s Vessel"}, {"level": 6, "name": "Elemental Gift", "action": "bonus", "uses": {"max": "prof", "reset": "long"}}, {"level": 10, "name": "Sanctuary Vessel"}, {"level": 14, "name": "Limited Wish", "action": "action"}], "expands": ["Detect Evil and Good", "Sanctuary", "Thunderwave", "Burning Hands", "Fog Cloud", "Phantasmal Force", "Spike Growth", "Gust of Wind", "Scorching Ray", "Blur", "Create Food and Water", "Meld Into Stone", "Wind Wall", "Fireball", "Sleet Storm", "Phantasmal Killer", "Stone Shape", "Greater Invisibility", "Fire Shield", "Control Water", "Creation", "Wall of Stone", "Seeming", "Flame Strike", "Cone of Cold", "Wish"]},
+  {"class": "wizard", "name": "School of Evocation", "source": "SRD 5.1", "features": [{"level": 2, "name": "Evocation Savant", "text": "Beginning when you select this school at 2nd level, the gold and time you must spend to copy an evocation spell into your spellbook is halved."}, {"level": 2, "name": "Sculpt Spells", "text": "Beginning at 2nd level, you can create pockets of relative safety within the effects of your evocation spells. When you cast an evocation spell that affects other creatures that you can see, you can choose a number of them equal to 1 + the spell’s level. The chosen creatures automatically succeed on their saving throws against the spell, and they take no damage if they would normally take half damage on a successful save."}, {"level": 6, "name": "Potent Cantrip", "text": "Starting at 6th level, your damaging cantrips affect even creatures that avoid the brunt of the effect. When a creature succeeds on a saving throw against your cantrip, the creature takes half the cantrip’s damage (if any) but suffers no additional effect from the cantrip."}, {"level": 10, "name": "Empowered Evocation", "text": "Beginning at 10th level, you can add your Intelligence modifier to one damage roll of any wizard evocation spell you cast."}, {"level": 14, "name": "Overchannel", "text": "Starting at 14th level, you can increase the power of your simpler spells. When you cast a wizard spell of 1st through 5th level that deals damage, you can deal maximum damage with that spell.\nThe first time you do so, you suffer no adverse effect. If you use this feature again before you finish a long rest, you take 2d12 necrotic damage for each level of the spell, immediately after you cast it. Each time you use this feature again before finishing a long rest, the necrotic damage per spell level increases by 1d12. This damage ignores resistance and immunity."}]},
+  {"class": "wizard", "name": "School of Abjuration", "source": "PHB", "features": [{"level": 2, "name": "Abjuration Savant"}, {"level": 2, "name": "Arcane Ward", "pool": true, "amount": true, "uses": {"max": "level*2+int", "reset": "long"}, "now": "hit points"}, {"level": 6, "name": "Projected Ward", "action": "reaction"}, {"level": 10, "name": "Improved Abjuration"}, {"level": 14, "name": "Spell Resistance"}]},
+  {"class": "wizard", "name": "School of Conjuration", "source": "PHB", "features": [{"level": 2, "name": "Conjuration Savant"}, {"level": 2, "name": "Minor Conjuration", "action": "action"}, {"level": 6, "name": "Benign Transposition", "action": "action", "uses": {"max": "1", "reset": "long"}}, {"level": 10, "name": "Focused Conjuration"}, {"level": 14, "name": "Durable Summons"}]},
+  {"class": "wizard", "name": "School of Divination", "source": "PHB", "features": [{"level": 2, "name": "Divination Savant"}, {"level": 2, "name": "Portent", "pool": true, "uses": {"max": {"2": 2, "14": 3}, "reset": "long"}}, {"level": 6, "name": "Expert Divination"}, {"level": 10, "name": "The Third Eye", "action": "action", "uses": {"max": "1", "reset": "short"}}, {"level": 14, "name": "Greater Portent"}]},
+  {"class": "wizard", "name": "School of Enchantment", "source": "PHB", "features": [{"level": 2, "name": "Enchantment Savant"}, {"level": 2, "name": "Hypnotic Gaze", "action": "action"}, {"level": 6, "name": "Instinctive Charm", "action": "reaction"}, {"level": 10, "name": "Split Enchantment"}, {"level": 14, "name": "Alter Memories"}]},
+  {"class": "wizard", "name": "School of Illusion", "source": "PHB", "features": [{"level": 2, "name": "Illusion Savant"}, {"level": 2, "name": "Improved Minor Illusion"}, {"level": 6, "name": "Malleable Illusions", "action": "action"}, {"level": 10, "name": "Illusory Self", "action": "reaction", "uses": {"max": "1", "reset": "short"}}, {"level": 14, "name": "Illusory Reality", "action": "bonus"}]},
+  {"class": "wizard", "name": "School of Necromancy", "source": "PHB", "features": [{"level": 2, "name": "Necromancy Savant"}, {"level": 2, "name": "Grim Harvest"}, {"level": 6, "name": "Undead Thralls"}, {"level": 10, "name": "Inured to Undeath"}, {"level": 14, "name": "Command Undead", "action": "action"}]},
+  {"class": "wizard", "name": "School of Transmutation", "source": "PHB", "features": [{"level": 2, "name": "Transmutation Savant"}, {"level": 2, "name": "Minor Alchemy"}, {"level": 6, "name": "Transmuter’s Stone"}, {"level": 10, "name": "Shapechanger", "uses": {"max": "1", "reset": "short"}}, {"level": 14, "name": "Master Transmuter", "action": "action", "uses": {"max": "1", "reset": "long"}}]},
+  {"class": "wizard", "name": "War Magic", "source": "XGE", "features": [{"level": 2, "name": "Arcane Deflection", "action": "reaction"}, {"level": 2, "name": "Tactical Wit", "fx": {"init": "int"}}, {"level": 6, "name": "Power Surge"}, {"level": 10, "name": "Durable Magic"}, {"level": 14, "name": "Deflecting Shroud"}]},
+  {"class": "wizard", "name": "Bladesinging", "source": "TCE", "proficiencies": "light armor", "features": [{"level": 2, "name": "Training in War and Song"}, {"level": 2, "name": "Bladesong", "action": "bonus", "uses": {"max": "prof", "reset": "long"}}, {"level": 6, "name": "Extra Attack"}, {"level": 10, "name": "Song of Defense", "action": "reaction"}, {"level": 14, "name": "Song of Victory"}]},
+  {"class": "wizard", "name": "Order of Scribes", "source": "TCE", "features": [{"level": 2, "name": "Wizardly Quill", "action": "bonus"}, {"level": 2, "name": "Awakened Spellbook"}, {"level": 6, "name": "Manifest Mind", "action": "bonus"}, {"level": 10, "name": "Master Scrivener", "uses": {"max": "1", "reset": "long"}}, {"level": 14, "name": "One with the Word", "action": "reaction"}]}
+ ],
+ "spellClasses": {
+  "Armor of Agathys": ["warlock"],
+  "Arms of Hadar": ["warlock"],
+  "Aura of Life": ["paladin", "cleric", "druid"],
+  "Aura of Purity": ["paladin", "cleric"],
+  "Aura of Vitality": ["paladin", "cleric", "druid"],
+  "Arcane Gate": ["sorcerer", "warlock", "wizard"],
+  "Banishing Smite": ["paladin"],
+  "Beast Sense": ["druid", "ranger"],
+  "Blade Ward": ["bard", "sorcerer", "warlock", "wizard"],
+  "Blinding Smite": ["paladin"],
+  "Chromatic Orb": ["sorcerer", "wizard"],
+  "Circle of Power": ["paladin"],
+  "Cloud of Daggers": ["bard", "sorcerer", "warlock", "wizard"],
+  "Compelled Duel": ["paladin"],
+  "Conjure Barrage": ["ranger"],
+  "Conjure Volley": ["ranger"],
+  "Cordon of Arrows": ["ranger"],
+  "Crown of Madness": ["bard", "sorcerer", "warlock", "wizard"],
+  "Crusader's Mantle": ["paladin"],
+  "Destructive Wave": ["paladin"],
+  "Dissonant Whispers": ["bard"],
+  "Elemental Weapon": ["paladin", "druid", "ranger"],
+  "Ensnaring Strike": ["ranger"],
+  "Feign Death": ["bard", "cleric", "druid", "wizard"],
+  "Friends": ["bard", "sorcerer", "warlock", "wizard"],
+  "Grasping Vine": ["druid", "ranger"],
+  "Hail of Thorns": ["ranger"],
+  "Hex": ["warlock"],
+  "Hunger of Hadar": ["warlock"],
+  "Lightning Arrow": ["ranger"],
+  "Phantasmal Force": ["bard", "sorcerer", "wizard"],
+  "Power Word Heal": ["bard", "cleric"],
+  "Ray of Sickness": ["sorcerer", "wizard"],
+  "Searing Smite": ["paladin", "ranger"],
+  "Staggering Smite": ["paladin"],
+  "Swift Quiver": ["ranger"],
+  "Telepathy": ["wizard"],
+  "Thorn Whip": ["druid"],
+  "Thunderous Smite": ["paladin"],
+  "Tsunami": ["druid"],
+  "Witch Bolt": ["sorcerer", "warlock", "wizard"],
+  "Wrathful Smite": ["paladin"],
+  "Abi-Dalzim's Horrid Wilting": ["sorcerer", "wizard"],
+  "Absorb Elements": ["druid", "ranger", "sorcerer", "wizard"],
+  "Aganazzar's Scorcher": ["sorcerer", "wizard"],
+  "Beast Bond": ["druid", "ranger"],
+  "Bones of the Earth": ["druid"],
+  "Catapult": ["sorcerer", "wizard"],
+  "Catnap": ["bard", "sorcerer", "wizard"],
+  "Cause Fear": ["warlock", "wizard"],
+  "Ceremony": ["cleric", "paladin"],
+  "Chaos Bolt": ["sorcerer"],
+  "Charm Monster": ["bard", "druid", "sorcerer", "warlock", "wizard"],
+  "Control Flames": ["druid", "sorcerer", "wizard"],
+  "Control Winds": ["druid", "sorcerer", "wizard"],
+  "Create Bonfire": ["druid", "sorcerer", "warlock", "wizard"],
+  "Create Homunculus": ["wizard"],
+  "Crown of Stars": ["sorcerer", "warlock", "wizard"],
+  "Danse Macabre": ["warlock", "wizard"],
+  "Dawn": ["cleric", "wizard"],
+  "Dragon's Breath": ["sorcerer", "wizard"],
+  "Druid Grove": ["druid"],
+  "Dust Devil": ["druid", "sorcerer", "wizard"],
+  "Earthbind": ["druid", "sorcerer", "warlock", "wizard"],
+  "Earth Tremor": ["bard", "druid", "sorcerer", "wizard"],
+  "Elemental Bane": ["druid", "warlock", "wizard"],
+  "Enemies Abound": ["bard", "sorcerer", "warlock", "wizard"],
+  "Enervation": ["sorcerer", "warlock", "wizard"],
+  "Erupting Earth": ["druid", "sorcerer", "wizard"],
+  "Far Step": ["sorcerer", "warlock", "wizard"],
+  "Find Greater Steed": ["paladin"],
+  "Flame Arrows": ["druid", "ranger", "sorcerer", "wizard"],
+  "Frostbite": ["druid", "sorcerer", "warlock", "wizard"],
+  "Guardian of Nature": ["druid", "ranger"],
+  "Gust": ["druid", "sorcerer", "wizard"],
+  "Healing Spirit": ["druid", "ranger"],
+  "Holy Weapon": ["cleric", "paladin"],
+  "Ice Knife": ["druid", "sorcerer", "wizard"],
+  "Illusory Dragon": ["wizard"],
+  "Immolation": ["sorcerer", "wizard"],
+  "Infernal Calling": ["warlock", "wizard"],
+  "Infestation": ["druid", "sorcerer", "warlock", "wizard"],
+  "Investiture of Flame": ["druid", "sorcerer", "warlock", "wizard"],
+  "Investiture of Ice": ["druid", "sorcerer", "warlock", "wizard"],
+  "Investiture of Stone": ["druid", "sorcerer", "warlock", "wizard"],
+  "Investiture of Wind": ["druid", "sorcerer", "warlock", "wizard"],
+  "Invulnerability": ["wizard"],
+  "Life Transference": ["cleric", "wizard"],
+  "Maddening Darkness": ["warlock", "wizard"],
+  "Maelstrom": ["druid"],
+  "Magic Stone": ["druid", "warlock"],
+  "Mass Polymorph": ["bard", "sorcerer", "wizard"],
+  "Maximilian's Earthen Grasp": ["sorcerer", "wizard"],
+  "Melf's Minute Meteors": ["sorcerer", "wizard"],
+  "Mental Prison": ["sorcerer", "warlock", "wizard"],
+  "Mighty Fortress": ["wizard"],
+  "Mind Spike": ["sorcerer", "warlock", "wizard"],
+  "Mold Earth": ["druid", "sorcerer", "wizard"],
+  "Negative Energy Flood": ["warlock", "wizard"],
+  "Power Word Pain": ["sorcerer", "warlock", "wizard"],
+  "Primal Savagery": ["druid"],
+  "Primordial Ward": ["druid"],
+  "Psychic Scream": ["bard", "sorcerer", "warlock", "wizard"],
+  "Pyrotechnics": ["bard", "sorcerer", "wizard"],
+  "Scatter": ["sorcerer", "warlock", "wizard"],
+  "Shadow Blade": ["sorcerer", "warlock", "wizard"],
+  "Shadow of Moil": ["warlock"],
+  "Shape Water": ["druid", "sorcerer", "wizard"],
+  "Sickening Radiance": ["sorcerer", "warlock", "wizard"],
+  "Skill Empowerment": ["bard", "sorcerer", "wizard"],
+  "Skywrite": ["bard", "druid", "wizard"],
+  "Snare": ["druid", "ranger", "wizard"],
+  "Snilloc's Snowball Swarm": ["sorcerer", "wizard"],
+  "Soul Cage": ["warlock", "wizard"],
+  "Steel Wind Strike": ["ranger", "wizard"],
+  "Storm Sphere": ["sorcerer", "wizard"],
+  "Summon Greater Demon": ["warlock", "wizard"],
+  "Summon Lesser Demons": ["warlock", "wizard"],
+  "Synaptic Static": ["bard", "sorcerer", "warlock", "wizard"],
+  "Temple of the Gods": ["cleric"],
+  "Tenser's Transformation": ["wizard"],
+  "Thunderclap": ["bard", "druid", "sorcerer", "warlock", "wizard"],
+  "Thunder Step": ["sorcerer", "warlock", "wizard"],
+  "Tidal Wave": ["druid", "sorcerer", "wizard"],
+  "Tiny Servant": ["wizard"],
+  "Toll the Dead": ["cleric", "warlock", "wizard"],
+  "Transmute Rock": ["druid", "wizard"],
+  "Vitriolic Sphere": ["sorcerer", "wizard"],
+  "Wall of Light": ["sorcerer", "warlock", "wizard"],
+  "Wall of Sand": ["wizard"],
+  "Wall of Water": ["druid", "sorcerer", "wizard"],
+  "Warding Wind": ["bard", "druid", "sorcerer", "wizard"],
+  "Watery Sphere": ["druid", "sorcerer", "wizard"],
+  "Whirlwind": ["druid", "sorcerer", "wizard"],
+  "Word of Radiance": ["cleric"],
+  "Wrath of Nature": ["druid", "ranger"],
+  "Zephyr Strike": ["ranger"],
+  "Blade of Disaster": ["sorcerer", "warlock", "wizard"],
+  "Booming Blade": ["sorcerer", "warlock", "wizard"],
+  "Dream of the Blue Veil": ["bard", "sorcerer", "warlock", "wizard"],
+  "Green-Flame Blade": ["sorcerer", "warlock", "wizard"],
+  "Lightning Lure": ["sorcerer", "warlock", "wizard"],
+  "Sword Burst": ["sorcerer", "warlock", "wizard"],
+  "Intellect Fortress": ["bard", "sorcerer", "warlock", "wizard"],
+  "Mind Sliver": ["sorcerer", "warlock", "wizard"],
+  "Spirit Shroud": ["cleric", "paladin", "warlock", "wizard"],
+  "Summon Aberration": ["warlock", "wizard"],
+  "Summon Beast": ["druid", "ranger"],
+  "Summon Celestial": ["cleric", "paladin"],
+  "Summon Construct": ["wizard"],
+  "Summon Elemental": ["druid", "ranger", "wizard"],
+  "Summon Fey": ["druid", "ranger", "warlock", "wizard"],
+  "Summon Fiend": ["warlock", "wizard"],
+  "Summon Shadowspawn": ["warlock", "wizard"],
+  "Summon Undead": ["warlock", "wizard"],
+  "Tasha's Caustic Brew": ["sorcerer", "wizard"],
+  "Tasha's Mind Whip": ["sorcerer", "wizard"],
+  "Tasha's Otherworldly Guise": ["sorcerer", "warlock", "wizard"],
+  "Sunbeam": ["cleric"],
+  "Protection from Evil and Good": ["druid"],
+  "Augury": ["druid", "wizard"],
+  "Continual Flame": ["druid"],
+  "Enlarge/Reduce": ["druid", "bard"],
+  "Revivify": ["druid", "ranger"],
+  "Divination": ["druid", "wizard"],
+  "Fire Shield": ["druid", "sorcerer"],
+  "Cone of Cold": ["druid"],
+  "Flesh to Stone": ["druid", "sorcerer"],
+  "Symbol": ["druid"],
+  "Incendiary Cloud": ["druid"],
+  "Gentle Repose": ["paladin"],
+  "Prayer of Healing": ["paladin"],
+  "Warding Bond": ["paladin"],
+  "Entangle": ["ranger"],
+  "Aid": ["ranger", "bard"],
+  "Enhance Ability": ["ranger", "wizard"],
+  "Gust of Wind": ["ranger"],
+  "Magic Weapon": ["ranger", "sorcerer"],
+  "Meld into Stone": ["ranger"],
+  "Dominate Beast": ["ranger"],
+  "Greater Restoration": ["ranger"],
+  "Grease": ["sorcerer"],
+  "Flame Blade": ["sorcerer"],
+  "Flaming Sphere": ["sorcerer"],
+  "Vampiric Touch": ["sorcerer"],
+  "Arcane Hand": ["sorcerer"],
+  "Freezing Sphere": ["sorcerer"],
+  "Demiplane": ["sorcerer"],
+  "Mislead": ["warlock"],
+  "Planar Binding": ["warlock"],
+  "Teleportation Circle": ["warlock"],
+  "Gate": ["warlock"],
+  "Weird": ["warlock"],
+  "Speak with Dead": ["wizard"],
+  "Color Spray": ["bard"],
+  "Command": ["bard"],
+  "Mirror Image": ["bard"],
+  "Mass Healing Word": ["bard"],
+  "Slow": ["bard"],
+  "Phantasmal Killer": ["bard"],
+  "Telepathic Bond": ["bard"],
+  "Heroes' Feast": ["bard"],
+  "Prismatic Spray": ["bard"],
+  "Prismatic Wall": ["bard"],
+  "Antipathy/Sympathy": ["bard"]
+ }
 }

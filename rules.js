@@ -1,5 +1,7 @@
-// D&D 5e (2014) rules for a bard. Pure functions: no DOM, so test.mjs can run them in Node.
-// shortcut: bard progression only, add a class table here when another class is played.
+// D&D 5e (2014) rules. Pure functions: no DOM, so test.mjs can run them in Node.
+// The classes themselves are data, in classes.js. shortcut: one class per character, no multiclassing.
+import { CLASSES, OPTIONS } from './classes.js';
+export { CLASSES, OPTIONS };
 
 export const ABILITIES = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
 export const SKILLS = {
@@ -14,51 +16,98 @@ export const ORD = ['Cantrip', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', 
 const SLOTS = [[], [2], [3], [4, 2], [4, 3], [4, 3, 2], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2],
   [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1],
   [4, 3, 3, 3, 2, 1, 1, 1, 1], [4, 3, 3, 3, 3, 1, 1, 1, 1], [4, 3, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 3, 2, 2, 1, 1]];
-const KNOWN = [0, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 15, 16, 18, 19, 19, 20, 22, 22, 22];
-export const ASI_LEVELS = [4, 8, 12, 16, 19];
-export const EXPERTISE_LEVELS = [3, 10];
-export const SECRETS_LEVELS = [10, 14, 18];
 
-export const slotsMax = level => SLOTS[level] || [];
-export const spellsKnownMax = level => KNOWN[level] || 0;
-export const cantripsMax = level => level >= 10 ? 4 : level >= 4 ? 3 : 2;
+export const classOf = C => CLASSES[C.class] || CLASSES.bard;
+// A value that changes with level: { 1: 'a', 5: 'b' } holds 'a' up to level 4 and 'b' from 5 on. Anything else is the same at every level.
+export const at = (v, level) => v && typeof v === 'object' ? v[Object.keys(v).map(Number).filter(l => l <= level).sort((a, b) => b - a)[0]] : v;
+// How this character casts spells: from the class, or from a subclass such as Eldritch Knight. Null for those who don't (yet).
+export function casting(C, level = C.level) {
+  const c = classOf(C).cast || C.sub?.cast; if (!c) return null;
+  return level >= ({ half: 2, third: 3 }[c.type] || 1) ? c : null;
+}
+// Slots per spell level. Pact magic has all its slots at one level: [0, 0, 2].
+export function slotsMax(C, level = C.level) {
+  const c = casting(C, level); if (!c) return [];
+  if (c.type === 'pact') return [...Array(Math.min(5, Math.ceil(level / 2)) - 1).fill(0), level >= 17 ? 4 : level >= 11 ? 3 : level >= 2 ? 2 : 1];
+  return SLOTS[Math.ceil(level / ({ half: 2, third: 3 }[c.type] || 1))] || [];
+}
+export const spellsKnownMax = (C, level = C.level) => { const c = casting(C, level); return !c ? 0 : c.book ? 4 + 2 * level : c.known?.[level - 1] || 0; };
+export const cantripsMax = (C, level = C.level) => casting(C, level)?.cantrips?.[level - 1] || 0;
+// Classes that prepare spells: how many at a time.
+export const preparesMax = C => { const c = casting(C); return c?.prepares ? Math.max(1, abilityMod(C, c.ability) + Math.floor(C.level * c.prepares)) : 0; };
+export const counts = s => s.level > 0 && !s.extra && !s.granted;
+export const prepared = C => C.spells.filter(s => counts(s) && s.prepared).length;
+export const ready = (C, s) => !counts(s) || !casting(C)?.prepares || !!s.prepared;
+export const canRitual = (C, s) => !!s.ritual && (!!casting(C)?.ritual && (ready(C, s) || !!casting(C).book) || !!s.extra);
+// Whose spells this character can choose from.
+export const onList = (C, s) => { const own = casting(C)?.list || C.class; return [own, ...(C.sub?.lists || [])].some(c => s.classes?.includes(c)) || !!C.sub?.expands?.some(n => spellKey(n) === spellKey(s.name)); };
+// The open rules leave out the wizards' names: Bigby's Hand is Arcane Hand there.
+export const spellKey = n => String(n).toLowerCase().replace(/’/g, "'").replace(/^(melf|bigby|mordenkainen|nystul|evard|tenser|otiluke|tasha|drawmij|otto|leomund|rary)'s /, '').replace(/^arcane (?=(hand|sword)$)|^arcanist's /, '').replace(/[^a-z]/g, '');
+// Mystic Arcanum: one spell of each level from 6 up, once per long rest and without a slot.
+export const ARCANUM = { 11: 6, 13: 7, 15: 8, 17: 9 };
+export const arcanum = (C, s) => casting(C)?.type === 'pact' && s.level > 5 && !s.extra;
+export const arcanumUsed = (C, s) => !!C.state.used['arcanum' + s.level];
+
 export const prof = level => 2 + Math.floor((level - 1) / 4);
 export const mod = score => Math.floor((score - 10) / 2);
 export const sign = n => (n < 0 ? '−' : '+') + Math.abs(n);
 export const inspirationDie = level => 'd' + (level >= 15 ? 12 : level >= 10 ? 10 : level >= 5 ? 8 : 6);
 export const songDie = level => 'd' + (level >= 17 ? 12 : level >= 13 ? 10 : level >= 9 ? 8 : 6);
 
+export const martialDie = level => 'd' + (level >= 17 ? 10 : level >= 11 ? 8 : level >= 5 ? 6 : 4);
+
 export const abilityMod = (C, a) => mod(C.abilities[a]);
-export const jack = C => C.level >= 2 ? Math.floor(prof(C.level) / 2) : 0;
+// Small sums in the class data, worked out from left to right and rounded down: 'level*5', 'cha+1', 'level+1/2'.
+export function calc(C, expr) {
+  const val = t => /^\d/.test(t) ? +t : t === 'level' ? C.level : t === 'prof' ? prof(C.level) : t in C.abilities ? abilityMod(C, t) : 0;
+  const [first, ...rest] = String(expr).match(/[a-z]+|\d+|[-+*/]/g) || ['0']; let n = val(first);
+  for (let i = 0; i < rest.length; i += 2) { const v = val(rest[i + 1] || '0'); n = { '+': n + v, '-': n - v, '*': n * v, '/': Math.floor(n / v) }[rest[i]]; }
+  return n;
+}
+// The options chosen in a feature, such as a fighting style: names from the list, or { name, text } for one you wrote.
+export const picked = f => (f.picks || []).map(p => typeof p === 'object' ? p : (OPTIONS[f.choose?.from] || []).find(o => o.name === p) || { name: p });
+// Half the proficiency bonus on checks without it: Jack of All Trades, or Remarkable Athlete for some abilities.
+export const jack = (C, a) => C.class === 'bard' && C.level >= 2 ? Math.floor(prof(C.level) / 2) : C.features.some(f => f.half?.includes(a)) ? Math.ceil(prof(C.level) / 2) : 0;
 // Feats and features can carry fixed bonuses: { fx: { init: 5 } }. Deleting the feat takes the bonus with it.
-export const fx = (C, k) => C.features.reduce((n, f) => n + (+f.fx?.[k] || 0), 0);
-export const save = (C, a) => abilityMod(C, a) + (C.saves.includes(a) ? prof(C.level) : 0);
-export const skill = (C, s) => abilityMod(C, SKILLS[s][1]) + (C.skills[s] ? C.skills[s] * prof(C.level) : jack(C));
+export const fx = (C, k) => C.features.flatMap(f => [f, ...picked(f)]).reduce((n, f) => n + (f.fx?.[k] === undefined ? 0 : calc(C, at(f.fx[k], C.level) ?? 0)), 0);
+const aura = C => C.features.reduce((n, f) => f.fx?.save ? Math.max(n, 1, calc(C, f.fx.save)) : n, 0);
+export const save = (C, a) => abilityMod(C, a) + (C.saves.includes(a) ? prof(C.level) : 0) + aura(C);
+export const skill = (C, s) => abilityMod(C, SKILLS[s][1]) + (C.skills[s] ? C.skills[s] * prof(C.level) : jack(C, SKILLS[s][1]));
 export const passive = (C, s) => 10 + skill(C, s) + (s === 'insight' ? 0 : fx(C, 'passive'));
-export const initiative = C => abilityMod(C, 'dex') + jack(C) + fx(C, 'init');
+export const initiative = C => abilityMod(C, 'dex') + jack(C, 'dex') + fx(C, 'init');
 export const speed = C => C.speed + fx(C, 'speed');
 export const hpMax = C => Math.max(1, C.hpRolls + abilityMod(C, 'con') * C.level + (C.hpBonus || 0) + fx(C, 'hp') * C.level);
-export const ac = C => C.armor.base + Math.min(abilityMod(C, 'dex'), C.armor.dexMax ?? 99) + (C.armor.bonus || 0);
-export const spellAttack = C => prof(C.level) + abilityMod(C, 'cha');
+export const ac = C => C.armor.base + Math.min(abilityMod(C, 'dex'), C.armor.dexMax ?? 99) + (C.armor.add ? abilityMod(C, C.armor.add) : 0) + (C.armor.bonus || 0) + (C.armor.base > 10 ? fx(C, 'ac') : 0);
+// Without a spellcasting class: the one set under Edit character, the one the class uses for its saves (ki), or the best of the three.
+export const spellAbility = C => casting(C)?.ability || C.spellAbility || classOf(C).dc || ['cha', 'wis', 'int'].reduce((a, b) => C.abilities[b] > C.abilities[a] ? b : a);
+export const hitDie = C => classOf(C).die;
+export const critOn = C => Math.min(20, ...C.features.map(f => f.critOn || 20));
+export const spellAttack = C => prof(C.level) + abilityMod(C, spellAbility(C));
 export const spellDC = C => 8 + spellAttack(C);
 
 export function attack(C, w) {
   const a = w.ability === 'finesse' ? (abilityMod(C, 'dex') > abilityMod(C, 'str') ? 'dex' : 'str') : w.ability;
-  const m = abilityMod(C, a) + (w.bonus || 0);
-  const damage = /d/.test(w.dice) ? w.dice + (m ? (m < 0 ? m : '+' + m) : '') : String(Math.max(0, +w.dice + m || 0));
-  return { hit: m + (w.proficient ? prof(C.level) : 0), damage };
+  const m = abilityMod(C, a) + (w.bonus || 0), dice = fill(C, w.dice);
+  const damage = /d/.test(dice) ? dice + (m ? (m < 0 ? m : '+' + m) : '') : String(Math.max(0, +dice + m || 0));
+  // Only a ranged weapon always uses Dexterity, so that is how one is recognised.
+  return { hit: m + (w.ability === 'dex' ? fx(C, 'ranged') : 0) + (w.proficient ? prof(C.level) : 0), damage };
 }
 
+export const NO_LIMIT = 99;
 export function usesMax(C, f) {
-  const m = f.uses?.max;
-  return m === 'cha' ? Math.max(1, abilityMod(C, 'cha')) : m === 'prof' ? prof(C.level) : +m || 0;
+  const m = at(f.uses?.max, C.level); if (m === undefined || m === '') return 0;
+  return Math.max(m in ABILITIES ? 1 : 0, calc(C, m));
 }
 
 // Feature texts keep live numbers as {tokens}, so they never go stale after a level.
-export const fill = (C, text) => String(text || '').replace(/\{(bi|song|dc|atk|jack|cha|blades)\}/g, (_, t) => ({
-  bi: inspirationDie(C.level), song: songDie(C.level), dc: spellDC(C), atk: sign(spellAttack(C)), jack: sign(jack(C)), cha: Math.max(1, abilityMod(C, 'cha')),
-  blades: (C.level >= 15 ? 8 : C.level >= 10 ? 5 : C.level >= 5 ? 3 : 2) + 'd6',
-}[t]));
+const TOKENS = {
+  bi: C => inspirationDie(C.level), song: C => songDie(C.level), dc: spellDC, atk: C => sign(spellAttack(C)), jack: C => sign(jack(C)), cha: C => Math.max(1, abilityMod(C, 'cha')),
+  blades: C => (C.level >= 15 ? 8 : C.level >= 10 ? 5 : C.level >= 5 ? 3 : 2) + 'd6', martial: C => martialDie(C.level), mdc: C => 8 + prof(C.level) + Math.max(abilityMod(C, 'str'), abilityMod(C, 'dex')),
+};
+export const fill = (C, text) => String(text ?? '').replace(/\{(\w+)\}|\{((?:level|prof|str|dex|con|int|wis|cha)(?:[-+*/]\w+)+)\}/g, (all, t, sum) => sum ? calc(C, sum) : Object.hasOwn(TOKENS, t) ? TOKENS[t](C) : /^(level|prof|str|dex|con|int|wis)$/.test(t) ? calc(C, t) : all);
+// What a feature comes to at a level, such as the dice of Sneak Attack.
+export const nowOf = (C, f, level = C.level) => { const t = at(f.now, level); return t ? fill({ ...C, level }, t) : ''; };
+export const rollOf = (C, f) => { const t = at(f.roll, C.level); return t ? fill(C, t) : ''; };
 
 export const rollDie = sides => 1 + Math.floor(Math.random() * sides);
 
@@ -94,7 +143,7 @@ export function spellDice(C, s, slot = s.level) {
     const up = text.match(/(?:increases by|additional) (\d+)d(\d+) for each (?:spell )?slot level above/i);
     if (up && up[2] === m[2]) n += up[1] * (slot - s.level);
   }
-  const plus = /(?:\+|plus) your spellcasting ability modifier/i.test(text) ? abilityMod(C, 'cha') : 0;
+  const plus = /(?:\+|plus) your spellcasting ability modifier/i.test(text) ? abilityMod(C, spellAbility(C)) : 0;
   const type = text.match(/\d+d\d+ (\w+) damage/i);
   const kind = type ? type[1].toLowerCase() + ' damage' : /regains?[^.]*hit points/i.test(text) ? 'healing' : '';
   return { dice: `${n}d${m[2]}${plus ? (plus < 0 ? plus : '+' + plus) : ''}`, kind };
@@ -104,8 +153,8 @@ export function spellSave(s) {
   return m ? m[1].slice(0, 3).toUpperCase() : null;
 }
 export const spellHasAttack = s => /spell attack/i.test(s.text || '');
-export const known = C => C.spells.filter(s => s.level > 0 && !s.extra).length;
-export const cantrips = C => C.spells.filter(s => s.level === 0 && !s.extra).length;
+export const known = C => C.spells.filter(s => counts(s) && !arcanum(C, s)).length;
+export const cantrips = C => C.spells.filter(s => s.level === 0 && !s.extra && !s.granted).length;
 
 export function damage(C, n) {
   const S = C.state, wasDown = S.hp === 0;
@@ -134,10 +183,10 @@ export function deathSave(C, natural) {
 }
 
 const resetUses = (C, kinds) => C.features.forEach(f => { if (f.uses && kinds.includes(f.uses.reset)) delete C.state.used[f.id]; });
-export const shortRest = C => resetUses(C, ['short']);
+export const shortRest = C => { resetUses(C, ['short']); if (casting(C)?.type === 'pact') C.state.slotsUsed = []; };
 export function longRest(C) {
   const S = C.state;
-  resetUses(C, ['short', 'long']);
+  resetUses(C, ['short', 'long']); Object.values(ARCANUM).forEach(l => { delete S.used['arcanum' + l]; });
   Object.assign(S, { hp: hpMax(C), temp: 0, slotsUsed: [], hdUsed: Math.max(0, S.hdUsed - Math.max(1, Math.floor(C.level / 2))), death: { s: 0, f: 0 }, conc: null, concDC: 0, exhaustion: Math.max(0, S.exhaustion - 1) });
 }
 export function spendHitDie(C, roll) {
@@ -147,55 +196,62 @@ export function spendHitDie(C, roll) {
   heal(C, n);
   return n;
 }
-export const slotsLeft = (C, lv) => (slotsMax(C.level)[lv - 1] || 0) - (C.state.slotsUsed[lv - 1] || 0);
+export const slotsLeft = (C, lv) => (slotsMax(C)[lv - 1] || 0) - (C.state.slotsUsed[lv - 1] || 0);
 export function spendSlot(C, lv, n = 1) {
-  const max = slotsMax(C.level)[lv - 1] || 0;
+  const max = slotsMax(C)[lv - 1] || 0;
   for (let i = 0; i < 9; i++) C.state.slotsUsed[i] ??= 0;
   C.state.slotsUsed[lv - 1] = Math.min(max, Math.max(0, C.state.slotsUsed[lv - 1] + n));
 }
 
-// What a level brings. `replaces` updates are handled by the {tokens} in the texts.
-export const BARD = [
-  { level: 1, id: 'spellcasting', name: 'Spellcasting', text: 'Charisma is your spellcasting ability for your bard spells. Your magic comes from the heart and soul you pour into the performance of your music or oration. You use your Charisma whenever a spell refers to your spellcasting ability. In addition, you use your Charisma modifier when setting the saving throw DC for a bard spell you cast and when making an attack roll with one.\nSpell save DC = 8 + your proficiency bonus + your Charisma modifier = {dc}\nSpell attack modifier = your proficiency bonus + your Charisma modifier = {atk}\nYou can cast any bard spell you know as a ritual if that spell has the ritual tag.\nYou can use a musical instrument as a spellcasting focus for your bard spells.' },
-  { level: 1, id: 'bardic', name: 'Bardic Inspiration', action: 'bonus', uses: { max: 'cha', reset: 'long' }, text: 'You can inspire others through stirring words or music. To do so, you use a bonus action on your turn to choose one creature other than yourself within 60 feet of you who can hear you. That creature gains one Bardic Inspiration die, a {bi}.\nOnce within the next 10 minutes, the creature can roll the die and add the number rolled to one ability check, attack roll, or saving throw it makes. The creature can wait until after it rolls the d20 before deciding to use the Bardic Inspiration die, but must decide before the GM says whether the roll succeeds or fails. Once the Bardic Inspiration die is rolled, it is lost. A creature can have only one Bardic Inspiration die at a time.\nYou can use this feature a number of times equal to your Charisma modifier (a minimum of once). You regain any expended uses when you finish a long rest.\nYour Bardic Inspiration die changes when you reach certain levels in this class. The die becomes a d8 at 5th level, a d10 at 10th level, and a d12 at 15th level.' },
-  { level: 2, id: 'jack', name: 'Jack of All Trades', text: 'Starting at 2nd level, you can add half your proficiency bonus, rounded down, to any ability check you make that doesn’t already include your proficiency bonus.' },
-  { level: 2, id: 'song', name: 'Song of Rest', text: 'Beginning at 2nd level, you can use soothing music or oration to help revitalize your wounded allies during a short rest. If you or any friendly creatures who can hear your performance regain hit points at the end of the short rest by spending one or more Hit Dice, each of those creatures regains an extra 1{song} hit points.\nThe extra hit points increase when you reach certain levels in this class: to 1d8 at 9th level, to 1d10 at 13th level, and to 1d12 at 17th level.' },
-  { level: 3, id: 'expertise', name: 'Expertise', text: 'At 3rd level, choose two of your skill proficiencies. Your proficiency bonus is doubled for any ability check you make that uses either of the chosen proficiencies.\nAt 10th level, you can choose another two skill proficiencies to gain this benefit.' },
-  { level: 5, id: 'font', name: 'Font of Inspiration', text: 'Beginning when you reach 5th level, you regain all of your expended uses of Bardic Inspiration when you finish a short or long rest.' },
-  { level: 6, id: 'countercharm', name: 'Countercharm', action: 'action', text: 'At 6th level, you gain the ability to use musical notes or words of power to disrupt mind-influencing effects. As an action, you can start a performance that lasts until the end of your next turn. During that time, you and any friendly creatures within 30 feet of you have advantage on saving throws against being frightened or charmed. A creature must be able to hear you to gain this benefit. The performance ends early if you are incapacitated or silenced or if you voluntarily end it (no action required).' },
-  { level: 10, id: 'secrets', name: 'Magical Secrets', text: 'By 10th level, you have plundered magical knowledge from a wide spectrum of disciplines. Choose two spells from any class, including this one. A spell you choose must be of a level you can cast, as shown on the Bard table, or a cantrip.\nThe chosen spells count as bard spells for you and are included in the number in the Spells Known column of the Bard table.\nYou learn two additional spells from any class at 14th level and again at 18th level.' },
-  { level: 20, id: 'superior', name: 'Superior Inspiration', text: 'At 20th level, when you roll initiative and have no uses of Bardic Inspiration left, you regain one use.' },
-];
+// The level a spell is cast at when you just tap Cast: its own, or that of the pact slots.
+export const castLevel = (C, s) => s.level && casting(C)?.type === 'pact' ? Math.max(s.level, slotsMax(C).length) : s.level;
+
+// What a level brings, in words.
 export function gains(C, level) {
-  const out = BARD.filter(f => f.level === level).concat((C.future || []).filter(f => f.level === level)).map(f => f.name);
-  if (inspirationDie(level) !== inspirationDie(level - 1)) out.push(`Bardic Inspiration grows to ${inspirationDie(level)}`);
-  if (level > 2 && songDie(level) !== songDie(level - 1)) out.push(`Song of Rest grows to ${songDie(level)}`);
+  const has = C.features.filter(f => f.level === undefined || f.level < level), out = comingAt(C, level).map(f => f.name), was = { ...C, level: level - 1 }, is = { ...C, level };
+  for (const f of has) {
+    const now = nowOf(C, f, level), n = usesMax(is, f);
+    if (now && now !== nowOf(C, f, level - 1)) out.push(`${f.name}: ${now}`);
+    if (n !== usesMax(was, f)) out.push(`${f.name}: ${n >= NO_LIMIT ? 'no limit' : f.pool && n > 6 || f.amount ? n : `${n} ${n === 1 ? 'use' : 'uses'}`}`);
+  }
   if (prof(level) !== prof(level - 1)) out.push(`Proficiency bonus rises to ${sign(prof(level))}`);
-  const now = slotsMax(level), before = slotsMax(level - 1);
-  now.forEach((n, i) => { if (n > (before[i] || 0)) out.push(`${n - (before[i] || 0)} more ${ORD[i + 1]}-level spell slot${n - (before[i] || 0) > 1 ? 's' : ''}`); });
+  const now = slotsMax(C, level), before = slotsMax(C, level - 1);
+  if (casting(C, level)?.type === 'pact') { if (now.join() !== before.join()) out.push(`Pact slots: ${now.at(-1)} of ${ORD[now.length]} level`); }
+  else now.forEach((n, i) => { const more = n - (before[i] || 0); if (more > 0) out.push(`${more} more ${ORD[i + 1]}-level spell slot${more > 1 ? 's' : ''}`); });
   return out;
 }
+const comingAt = (C, level) => classOf(C).features.concat(C.future || []).filter(f => f.level === level && !C.features.some(x => x.id === f.id));
+// Some features change the sheet itself: saving throws and ability scores.
+function give(C, f) {
+  for (const a of f.gives?.saves || []) if (!C.saves.includes(a)) C.saves.push(a);
+  for (const [a, n] of Object.entries(f.gives?.abilities || {})) C.abilities[a] = Math.max(C.abilities[a], Math.min(24, C.abilities[a] + n));
+}
 export function addFeatures(C, level) {
-  const add = BARD.concat(C.future || []).filter(f => f.level === level && !C.features.some(x => x.id === f.id));
-  C.features.push(...structuredClone(add).map(f => ({ kind: 'Class', ...f })));
+  const add = comingAt(C, level);
+  C.features.push(...structuredClone(add).map(f => ({ kind: 'Class', ...f }))); add.forEach(f => give(C, f));
   C.future = (C.future || []).filter(f => f.level !== level);
   if (level >= 5) { const b = C.features.find(f => f.id === 'bardic'); if (b?.uses) b.uses.reset = 'short'; }
 }
 
-// Subclasses. Each names its class, so other classes can use the same format.
-export const SUBCLASSES = { bard: { title: 'Bard college', level: 3 } };
+// Subclasses. Each names its class.
+export const subclassLevel = C => classOf(C).sub.level;
 const slug = t => t.toLowerCase().replace(/[^a-z]+/g, '-');
 const inSubclass = f => String(f.id).startsWith('sub-');
 export const subclassFeatures = sub => sub.features.map(f => ({ ...structuredClone(f), id: `sub-${slug(sub.name)}-${slug(f.name)}`, kind: 'Subclass', source: sub.source, text: f.text || '' }));
 export const currentSubclass = (C, subs) => subs.find(s => s.name.toLowerCase() === String(C.subclass).trim().toLowerCase()) || null;
 // Sets or changes the subclass: features up to your level now, the rest as you reach them. Features you wrote yourself stay, and count as the ones you have.
 export function setSubclass(C, sub) {
-  const mine = [...C.features, ...C.future].filter(f => !inSubclass(f)).map(f => slug(f.name)), old = C.features.filter(inSubclass);
+  const ours = classOf(C).features.map(f => f.id), mine = [...C.features, ...C.future].filter(f => !inSubclass(f) && !ours.includes(f.id)).map(f => slug(f.name)), old = C.features.filter(inSubclass);
   const add = subclassFeatures(sub).filter(f => !mine.includes(slug(f.name)));
+  add.forEach(f => { const o = old.find(x => x.id === f.id); if (o?.picks) f.picks = o.picks; });
   C.features = [...C.features.filter(f => !inSubclass(f)), ...add.filter(f => f.level <= C.level)];
+  add.filter(f => f.level <= C.level && !old.some(o => o.id === f.id)).forEach(f => give(C, f));
   C.future = [...C.future.filter(f => !inSubclass(f)), ...add.filter(f => f.level > C.level)];
   old.forEach(f => { if (!C.features.some(x => x.id === f.id)) delete C.state.used[f.id]; });
   C.subclass = sub.name;
+  const keep = Object.fromEntries(['cast', 'spells', 'expands', 'lists'].filter(k => sub[k]).map(k => [k, structuredClone(sub[k])]));
+  if (Object.keys(keep).length) C.sub = keep; else delete C.sub;
+  if (sub.armor && C.armor.base <= 10 && !C.armor.add) C.armor = { ...sub.armor, bonus: C.armor.bonus || 0 };
   for (const p of (sub.proficiencies || '').split(', ')) if (p && !C.proficiencies.toLowerCase().includes(p)) C.proficiencies += (C.proficiencies ? ', ' : '') + p;
 }
 // A rulebook opened later fills in the texts that were missing. Returns how many.
@@ -206,13 +262,39 @@ export function fillSubclass(C, subs) {
 // The numbers come with the app, the texts from the rulebook file; the open rules' own text wins.
 export const joinSubclasses = (known, read = []) => known.map(s => { const r = read.find(x => slug(x.name) === slug(s.name)); return { ...s, features: s.features.map(f => { const t = r?.features.find(x => slug(x.name) === slug(f.name)); return f.text || !t ? f : { ...f, text: t.text, ...(t.check ? { check: true } : {}) }; }) }; });
 
+// Spells that come with the subclass: always there, and not counted. Returns the names for this level.
+export const grantedSpells = C => [C.sub?.spells, ...C.features.flatMap(picked).map(o => o.spells)].flatMap(t => Object.entries(t || {}).filter(([l]) => +l <= C.level).flatMap(([, n]) => n));
+// Puts them on the sheet, and takes away those of a subclass you left. `all` is the spell list. Returns true when something changed.
+export function syncGranted(C, all) {
+  const want = new Map(grantedSpells(C).map(n => [spellKey(n), n])), before = C.spells.length; let changed = false;
+  C.spells = C.spells.filter(s => !s.granted || want.has(spellKey(s.name))); changed = C.spells.length !== before;
+  for (const [k] of want) {
+    const have = C.spells.find(s => spellKey(s.name) === k); if (have) { if (!have.granted) { have.granted = true; changed = true; } continue; }
+    const s = all.find(s => spellKey(s.name) === k); if (s) { const { classes, ...x } = structuredClone(s); C.spells.push({ ...x, granted: true }); changed = true; }
+  }
+  return changed;
+}
+// What this character can still choose, in the order of the rules.
+export function stillToChoose(C) {
+  const out = [], c = classOf(C), cast = casting(C);
+  if (C.level >= c.sub.level && !C.subclass) out.push({ kind: 'subclass', name: c.sub.title });
+  for (const f of C.features) { const n = f.choose ? at(f.choose.n, C.level) - (f.picks || []).length : 0; if (n > 0) out.push({ kind: 'option', id: f.id, name: f.name, n }); }
+  if (cast) {
+    const can = cantripsMax(C) - cantrips(C), sp = spellsKnownMax(C) - known(C); if (can > 0) out.push({ kind: 'cantrips', name: can > 1 ? 'cantrips' : 'cantrip', n: can });
+    if (sp > 0) out.push({ kind: 'spells', name: sp > 1 ? 'spells' : 'spell', n: sp });
+    if (cast.type === 'pact') for (const [l, lv] of Object.entries(ARCANUM)) if (C.level >= l && !C.spells.some(s => s.level === lv && !s.extra)) out.push({ kind: 'arcanum', name: `${ORD[lv]}-level arcanum`, level: lv });
+    if (cast.prepares && !prepared(C)) out.push({ kind: 'prepare', name: 'prepared spells' });
+  }
+  return out;
+}
+
 export function levelUp(C, L) {
   const before = hpMax(C), level = C.level + 1;
   const raise = (a, n) => { if (a) C.abilities[a] = Math.max(C.abilities[a], Math.min(20, C.abilities[a] + n)); };
   C.level = level;
-  C.hpRolls += L.hp === 'roll' ? Math.min(8, Math.max(1, +L.roll || 5)) : 5;
+  const die = hitDie(C), avg = die / 2 + 1; C.hpRolls += L.hp === 'roll' ? Math.min(die, Math.max(1, +L.roll || avg)) : avg;
   addFeatures(C, level);
-  if (ASI_LEVELS.includes(level)) {
+  if (classOf(C).asi.includes(level)) {
     const note = { id: 'asi' + level, kind: 'Feat', level };
     if (L.asi === 'two') { raise(L.a, 2); C.features.push({ ...note, name: 'Ability Score Improvement', text: `Level ${level}: ${ABILITIES[L.a]} +2` }); }
     else if (L.asi === 'split') { raise(L.a, 1); raise(L.b, 1); C.features.push({ ...note, name: 'Ability Score Improvement', text: `Level ${level}: ${ABILITIES[L.a]} +1, ${ABILITIES[L.b]} +1` }); }
@@ -235,11 +317,12 @@ export const meets = (C, needs) => !needs || needs.any.some(a => C.abilities[a] 
 
 export const freshState = () => ({ hp: 0, temp: 0, hdUsed: 0, slotsUsed: [], used: {}, inspiration: 0, death: { s: 0, f: 0 }, conditions: [], exhaustion: 0, conc: null, concDC: 0 });
 
-export function blankBard() {
+export function newCharacter(id = 'bard') {
+  const K = CLASSES[id] || CLASSES.bard, start = structuredClone(K.start);
   const C = {
-    format: 'bard-sheet', name: 'New bard', subclass: '', level: 1, race: '', background: '', alignment: '', about: '', languages: 'Common', proficiencies: 'Light armor, simple weapons, hand crossbow, longsword, rapier, shortsword',
-    abilities: { str: 8, dex: 14, con: 13, int: 10, wis: 12, cha: 15 }, saves: ['dex', 'cha'], skills: {}, hpRolls: 8, hpBonus: 0, speed: 30,
-    armor: { name: 'Leather', base: 11, bonus: 0 }, weapons: [{ name: 'Rapier', dice: '1d8', ability: 'finesse', proficient: true, type: 'piercing', range: '5 ft.' }],
+    format: 'bard-sheet', class: K === CLASSES[id] ? id : 'bard', name: `New ${K.name.toLowerCase()}`, subclass: '', level: 1, race: '', background: '', alignment: '', about: '', languages: 'Common', proficiencies: K.proficiencies,
+    abilities: start.abilities, saves: [...K.saves], skills: {}, hpRolls: K.die, hpBonus: 0, speed: 30,
+    armor: start.armor, weapons: start.weapons,
     features: [], future: [], spells: [], items: [], coins: { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 }, story: [], notes: '', state: freshState(),
   };
   addFeatures(C, 1);
@@ -251,7 +334,7 @@ export function blankBard() {
 // Challenge ratings are written as 1/8, 1/4, 1/2 or a whole number.
 export const crValue = cr => { const [a, b = 1] = String(cr).split('/').map(Number); return a / b; };
 // The highest rating a form may have: the target's level for Polymorph, half of it for Mass Polymorph.
-export const formLimit = (name, level) => name === 'Polymorph' ? level : name === 'Mass Polymorph' ? level / 2 : null;
+export const formLimit = (name, level, subclass) => name === 'Polymorph' ? level : name === 'Mass Polymorph' ? level / 2 : name !== 'Wild Shape' ? null : subclass === 'Circle of the Moon' ? Math.max(1, Math.floor(level / 3)) : level >= 8 ? 1 : level >= 4 ? .5 : .25;
 export const formsUpTo = (beasts, max) => beasts.filter(b => crValue(b.cr) <= max).sort((a, b) => crValue(b.cr) - crValue(a.cr) || b.hp - a.hp || a.name.localeCompare(b.name));
 
 // The light markup in browse.json as HTML: headings, lists, tables, bold and italic.
@@ -288,7 +371,7 @@ export function readBook(text) {
 export function readSheet(text) {
   const d = JSON.parse(text);
   if (d?.format !== 'bard-sheet' || !d.abilities) throw new Error('This is not a character file from this app.');
-  const base = blankBard(), C = { ...base, ...d, abilities: { ...base.abilities, ...d.abilities }, coins: { ...base.coins, ...d.coins }, armor: { ...base.armor, ...d.armor }, state: { ...freshState(), ...d.state } };
+  const base = newCharacter(CLASSES[d.class] ? d.class : 'bard'), C = { ...base, ...d, class: base.class, abilities: { ...base.abilities, ...d.abilities }, coins: { ...base.coins, ...d.coins }, armor: { ...base.armor, ...d.armor }, state: { ...freshState(), ...d.state } };
   const num = (o, keys) => keys.forEach(k => { o[k] = Number.isFinite(+o[k]) ? +o[k] : 0; });
   num(C, ['level', 'hpRolls', 'hpBonus', 'speed']); num(C.abilities, Object.keys(ABILITIES)); num(C.coins, ['pp', 'gp', 'ep', 'sp', 'cp']);
   num(C.armor, ['base', 'bonus']); num(C.state, ['hp', 'temp', 'hdUsed', 'inspiration', 'exhaustion', 'concDC']);
@@ -297,6 +380,8 @@ export function readSheet(text) {
   C.spells.forEach(s => num(s, ['level']));
   C.items.forEach(i => num(i, ['qty', 'weight']));
   C.weapons.forEach(w => num(w, ['bonus']));
-  C.features.forEach((f, i) => { f.id ||= 'f' + i; });
+  const own = new Map(classOf(C).features.map(f => [f.id, f]));
+  // A sheet from an older version: give its class features what this version knows about them, without touching what is there.
+  C.features.forEach((f, i) => { f.id ||= 'f' + i; for (const [k, v] of Object.entries(own.get(f.id) || {})) if (!(k in f) && ['pool', 'amount', 'now', 'choose'].includes(k)) f[k] = structuredClone(v); });
   return C;
 }

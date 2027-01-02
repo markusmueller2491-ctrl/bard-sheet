@@ -1,13 +1,14 @@
-# Bard Sheet
+# Character Sheet
 
-A D&D 5e (2014 rules) character sheet for bards, made for an iPad at the table. It works offline, and the character stays on the device.
+A D&D 5e (2014 rules) character sheet for all twelve classes of the Player's Handbook, made for an iPad at the table. It works offline, and the character stays on the device.
 
 - `index.html`, `app.css`, `app.js`: the app. `rules.js`: the calculations, tested by `node test.mjs`.
+- `classes.js`: the classes and the choices inside them, as data from the SRD. One class per character: no multiclassing, and no artificer.
 - `spells.json`: the 319 spells of the System Reference Document 5.1.
-- `more.json`: condition texts from the SRD, which spells count as bard spells, and the numbers behind some feats. No text from other books.
+- `more.json`: condition texts and one subclass per class from the SRD. For other books only names, levels and numbers: subclasses, feats, and which class learns which spell. No text from them.
 - `browse.json`: rules, equipment and magic items from the SRD, for the Browse screen.
 - `docx.js`: the sheet as a Word file, for Google Docs or printing.
-- `tools/make-rulebook.mjs`: makes `private/rulebook.json` (spells, feats, beasts and bard colleges) from your own rulebook PDFs in `private/books` (Windows or Mac: `node tools/make-rulebook.mjs`). The app opens that file on the device.
+- `tools/make-rulebook.mjs`: makes `private/rulebook.json` (spells, feats, beasts and subclasses) from your own rulebook PDFs in `private/books` (Windows or Mac: `node tools/make-rulebook.mjs`). The app opens that file on the device.
 - `tools/open-beasts.json`: the beasts of the SRD, corrected against the Monster Manual, for Polymorph. Beasts that only the book has go in `private/book-beasts.json`.
 - `sw.js`: offline use. A change shows up the second time the app is opened.
 - `private/` (not in git): the character file and the rulebook file. Never commit them: they hold rulebook text and personal notes.
