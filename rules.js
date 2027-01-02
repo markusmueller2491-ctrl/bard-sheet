@@ -55,8 +55,9 @@ export function usesMax(C, f) {
 }
 
 // Feature texts keep live numbers as {tokens}, so they never go stale after a level.
-export const fill = (C, text) => String(text || '').replace(/\{(bi|song|dc|atk|jack|cha)\}/g, (_, t) => ({
+export const fill = (C, text) => String(text || '').replace(/\{(bi|song|dc|atk|jack|cha|blades)\}/g, (_, t) => ({
   bi: inspirationDie(C.level), song: songDie(C.level), dc: spellDC(C), atk: sign(spellAttack(C)), jack: sign(jack(C)), cha: Math.max(1, abilityMod(C, 'cha')),
+  blades: (C.level >= 15 ? 8 : C.level >= 10 ? 5 : C.level >= 5 ? 3 : 2) + 'd6',
 }[t]));
 
 export const rollDie = sides => 1 + Math.floor(Math.random() * sides);
@@ -181,6 +182,30 @@ export function addFeatures(C, level) {
   if (level >= 5) { const b = C.features.find(f => f.id === 'bardic'); if (b?.uses) b.uses.reset = 'short'; }
 }
 
+// Subclasses. Each names its class, so other classes can use the same format.
+export const SUBCLASSES = { bard: { title: 'Bard college', level: 3 } };
+const slug = t => t.toLowerCase().replace(/[^a-z]+/g, '-');
+const inSubclass = f => String(f.id).startsWith('sub-');
+export const subclassFeatures = sub => sub.features.map(f => ({ ...structuredClone(f), id: `sub-${slug(sub.name)}-${slug(f.name)}`, kind: 'Subclass', source: sub.source, text: f.text || '' }));
+export const currentSubclass = (C, subs) => subs.find(s => s.name.toLowerCase() === String(C.subclass).trim().toLowerCase()) || null;
+// Sets or changes the subclass: features up to your level now, the rest as you reach them. Features you wrote yourself stay, and count as the ones you have.
+export function setSubclass(C, sub) {
+  const mine = [...C.features, ...C.future].filter(f => !inSubclass(f)).map(f => slug(f.name)), old = C.features.filter(inSubclass);
+  const add = subclassFeatures(sub).filter(f => !mine.includes(slug(f.name)));
+  C.features = [...C.features.filter(f => !inSubclass(f)), ...add.filter(f => f.level <= C.level)];
+  C.future = [...C.future.filter(f => !inSubclass(f)), ...add.filter(f => f.level > C.level)];
+  old.forEach(f => { if (!C.features.some(x => x.id === f.id)) delete C.state.used[f.id]; });
+  C.subclass = sub.name;
+  for (const p of (sub.proficiencies || '').split(', ')) if (p && !C.proficiencies.toLowerCase().includes(p)) C.proficiencies += (C.proficiencies ? ', ' : '') + p;
+}
+// A rulebook opened later fills in the texts that were missing. Returns how many.
+export function fillSubclass(C, subs) {
+  const texts = new Map(subs.flatMap(subclassFeatures).map(f => [f.id, f]));
+  return [...C.features, ...C.future].filter(f => inSubclass(f) && !f.text && texts.get(f.id)?.text).map(f => { const t = texts.get(f.id); f.text = t.text; if (t.check) f.check = true; }).length;
+}
+// The numbers come with the app, the texts from the rulebook file; the open rules' own text wins.
+export const joinSubclasses = (known, read = []) => known.map(s => { const r = read.find(x => slug(x.name) === slug(s.name)); return { ...s, features: s.features.map(f => { const t = r?.features.find(x => slug(x.name) === slug(f.name)); return f.text || !t ? f : { ...f, text: t.text, ...(t.check ? { check: true } : {}) }; }) }; });
+
 export function levelUp(C, L) {
   const before = hpMax(C), level = C.level + 1;
   const raise = (a, n) => { if (a) C.abilities[a] = Math.max(C.abilities[a], Math.min(20, C.abilities[a] + n)); };
@@ -200,6 +225,7 @@ export function levelUp(C, L) {
     else C.features.push({ ...note, name: `Level ${level} improvement: still to choose`, text: 'Raise your scores under Edit character, or rename this to the feat you take.' });
   }
   (L.expertise || []).forEach(s => { C.skills[s] = 2; });
+  if (L.subclass) setSubclass(C, L.subclass);
   if (L.swapOut && L.swapIn) C.spells = C.spells.filter(s => s.name !== L.swapOut).concat(L.swapIn);
   C.spells.push(...(L.cantrips || []), ...(L.picks || []));
   C.state.hp += hpMax(C) - before;
@@ -256,7 +282,8 @@ export function readBook(text) {
   const parts = a => (Array.isArray(a) ? a : []).map(x => ({ name: String(x?.name || ''), text: String(x?.text || '') }));
   const beasts = (Array.isArray(d.beasts) ? d.beasts : []).filter(b => b?.name && Number.isFinite(crValue(b.cr))).map(b => ({ ...Object.fromEntries(['name', 'size', 'ac', 'dice', 'speed', 'skills', 'senses', 'defenses', 'cr', 'source'].filter(k => b[k]).map(k => [k, String(b[k])])),
     hp: +b.hp || 0, abilities: Object.keys(ABILITIES).map((_, i) => +b.abilities?.[i] || 0), traits: parts(b.traits), actions: parts(b.actions), reactions: parts(b.reactions) }));
-  return { format: d.format, spells, feats, beasts };
+  const subclasses = (Array.isArray(d.subclasses) ? d.subclasses : []).filter(s => s?.name).map(s => ({ class: String(s.class || ''), name: String(s.name), source: String(s.source || ''), features: (Array.isArray(s.features) ? s.features : []).filter(f => f?.name).map(f => ({ name: String(f.name), text: String(f.text || ''), ...(f.check ? { check: true } : {}) })) }));
+  return { format: d.format, spells, feats, beasts, subclasses };
 }
 export function readSheet(text) {
   const d = JSON.parse(text);

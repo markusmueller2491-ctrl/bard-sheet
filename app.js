@@ -6,7 +6,7 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};
 const btn = (act, arg, label, cls = 'btn', more = '') => `<button type="button" class="${cls}" data-act="${act}" data-arg="${esc(arg)}" ${more}>${label}</button>`;
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } } };
 
-let SRD = [], FEATS = [], tab = 'play', mode = 0, crit = false, open = new Set(), filter = 'all', tray = null, view = null, saveFailed = false;
+let SRD = [], FEATS = [], SUBS = [], tab = 'play', mode = 0, crit = false, open = new Set(), filter = 'all', tray = null, view = null, saveFailed = false;
 let undo = JSON.parse(store.get('undo') || '[]');
 let C = null;
 try { C = store.get('sheet') ? R.readSheet(store.get('sheet')) : null; } catch (e) { say('!', 'Your saved sheet could not be read', e.message); }
@@ -98,7 +98,7 @@ function featureRow(f) {
   return `<div class="item"><div class="head">${btn('open', id, `${esc(f.name)}${f.source ? `<small>${esc(f.source)}</small>` : ''}`, 'open', `aria-expanded="${isOpen}"`)}
     ${f.uses && f.id !== 'bardic' ? pips('use', f.id, left, R.usesMax(C, f), f.name) : ''}
     ${f.spends || f.id === 'bardic' ? btn('spend', f.id, `Use, ${left} left`, 'btn', left > 0 ? '' : 'disabled') : ''}</div>
-    ${isOpen ? `<div class="body pre">${esc(R.fill(C, f.text))}<div class="row">${btn('editFeature', f.id, 'Edit', 'link flush')}</div></div>` : ''}</div>`;
+    ${isOpen ? `<div class="body pre">${f.check ? `<p class="alert">Parts of this were hard to read in the scan. Compare it with the ${esc(f.source)}.</p>` : ''}${f.text || !String(f.id).startsWith('sub-') ? esc(R.fill(C, f.text)) : needsBook('The full text appears here')}<div class="row">${btn('editFeature', f.id, 'Edit', 'link flush')}</div></div>` : ''}</div>`;
 }
 
 function spellFacts(s) {
@@ -225,16 +225,18 @@ const restView = () => {
 };
 
 let CONDITIONS = {}, BOOK = null;
+const bookCounts = () => `${BOOK.spells.length} spells, ${BOOK.feats.length} feats, ${BOOK.subclasses.filter(s => s.features.length).length} colleges and ${BOOK.beasts.length} beasts`;
 const EXHAUST = ['None', 'Disadvantage on ability checks', 'Speed halved', 'Disadvantage on attacks and saves', 'Hit point maximum halved', 'Speed 0', 'Death'];
 const condView = () => `${Object.entries(CONDITIONS).map(([n, t]) => { const on = C.state.conditions.includes(n); return `<div class="item"><div class="head"><div class="grow"><h3>${n}</h3><p class="soft pre">${esc(t)}</p></div>${btn('cond', n, on ? 'Active' : 'Set', 'btn' + (on ? ' on' : ''), `aria-pressed="${on}" aria-label="${n}"`)}</div></div>`; }).join('')}
   <div class="item"><div class="head"><div class="grow"><h3>Exhaustion ${C.state.exhaustion}</h3><span class="soft">${EXHAUST[C.state.exhaustion]}${C.state.exhaustion > 1 ? ', and everything before it' : ''}</span></div>${btn('exhaust', -1, 'Less')}${btn('exhaust', 1, 'More')}</div></div>`;
 
 const menuView = () => `<div class="item"><div class="head"><div class="grow"><h3>Level up</h3><span class="soft">${C.level < 20 ? `Go from level ${C.level} to ${C.level + 1}` : 'Level 20, the highest there is'}</span></div>${btn('level', '', 'Start', 'btn main', C.level < 20 ? '' : 'disabled')}</div></div>
+  <div class="item"><div class="head"><div class="grow"><h3>${SUBCLASS.title}</h3><span class="soft">${C.subclass ? esc(C.subclass) : C.level < SUBCLASS.level ? `You choose one at level ${SUBCLASS.level}` : 'Not chosen yet'}</span></div>${btn('subclass', '', C.subclass ? 'Change' : 'Choose', 'btn', C.level < SUBCLASS.level ? 'disabled' : '')}</div></div>
   <div class="item"><div class="head"><div class="grow"><h3>Edit character</h3><span class="soft">Scores, skills, armor, hit points, descriptions</span></div>${btn('edit', '', 'Open')}</div></div>
   <div class="item"><div class="head"><div class="grow"><h3>Save a copy</h3><span class="soft">${store.get('copied') ? 'Last copy: ' + esc(new Date(store.get('copied')).toLocaleDateString()) : 'No copy saved yet. The sheet lives only on this device.'}</span></div>${btn('export', '', 'Save')}</div></div>
   <div class="item"><div class="head"><div class="grow"><h3>Export as a document</h3><span class="soft">A Word file to read, print or edit. For Google Docs, save it to Google Drive and open it there.</span></div>${btn('exportDoc', '', 'Export')}</div></div>
   <div class="item"><div class="head"><div class="grow"><h3>Open a character file</h3><span class="soft">Replaces ${esc(C.name)} here. Undo brings the old sheet back.</span></div>${btn('import', '', 'Open')}</div></div>
-  <div class="item"><div class="head"><div class="grow"><h3>Rulebook file</h3><span class="soft">${BOOK ? `${BOOK.spells.length} spells, ${BOOK.feats.length} feats and ${BOOK.beasts.length} beasts, kept on this device` : 'Not opened yet. It adds the spells and feats from your own books.'}</span></div>${btn('import', '', BOOK ? 'Replace' : 'Open')}</div></div>
+  <div class="item"><div class="head"><div class="grow"><h3>Rulebook file</h3><span class="soft">${BOOK ? `${bookCounts()}, kept on this device` : 'Not opened yet. It adds the spells and feats from your own books.'}</span></div>${btn('import', '', BOOK ? 'Replace' : 'Open')}</div></div>
   <p class="soft small t16">Includes material from the System Reference Document 5.1 by Wizards of the Coast LLC, available under the <a href="https://creativecommons.org/licenses/by/4.0/legalcode">Creative Commons Attribution 4.0 License</a>. Unofficial, not endorsed by Wizards of the Coast. Typeface: EB Garamond, SIL Open Font License.</p>`;
 
 /* Spell picker, used by "Add a spell" and by levelling up */
@@ -259,8 +261,12 @@ const plain = s => { const { classes, ...x } = structuredClone(s); return x; };
 /* Browse: everything there is to look up. A text is put on the page when its entry is opened. */
 let BROWSE = { rules: [], gear: [], magic: [] };
 const B = { kind: 'rules', q: '', lists: {}, shown: [] };
-const KINDS = { rules: 'Rules', conditions: 'Conditions', spells: 'Spells', feats: 'Feats', gear: 'Equipment', magic: 'Magic items', beasts: 'Beasts' };
+const KINDS = { rules: 'Rules', conditions: 'Conditions', spells: 'Spells', feats: 'Feats', subs: 'Colleges', gear: 'Equipment', magic: 'Magic items', beasts: 'Beasts' };
 const needsBook = what => `<p class="soft">${what} once you open your rulebook file, under More.</p>`;
+const SUBCLASS = R.SUBCLASSES.bard;
+const subBody = s => `${s.features.map(f => `<h4>${esc(f.name)}<small>${R.ORD[f.level] || f.level + 'th'} level</small></h4>${f.check ? `<p class="alert">Parts of this were hard to read in the scan. Compare it with the ${esc(s.source)}.</p>` : ''}${f.text ? `<p class="pre">${esc(C ? R.fill(C, f.text) : f.text)}</p>` : ''}`).join('')}${s.features.every(f => f.text) ? '' : needsBook('The full texts appear here')}`;
+const subNames = s => s.features.map(f => f.name).join(', ');
+const subView = () => { const now = R.currentSubclass(C, SUBS); return `<p class="soft">Features up to level ${C.level} go on your sheet now, the rest as you reach them. Features you wrote yourself stay as they are.</p><div class="browse">${SUBS.map((s, i) => `<details class="item"><summary class="open">${esc(s.name)}${s === now ? '<span class="tag">yours</span>' : ''}<small>${esc(subNames(s))}</small></summary><div class="body"><div class="row">${btn('subclassDo', i, `${s === now ? 'Renew' : 'Choose'} ${esc(s.name)}`, 'btn main')}</div>${subBody(s)}</div></details>`).join('')}</div>`; };
 const featNeeds = f => f.needs ? `Needs ${f.needs.any.map(a => R.ABILITIES[a]).join(' or ')} ${f.needs.min}` : '';
 function browseLists() {
   const heads = t => [...t.matchAll(/^#+ (.*)$/gm)].map(m => m[1]).join(', '), beasts = BOOK?.beasts || [];
@@ -270,6 +276,7 @@ function browseLists() {
       { name: 'Exhaustion', small: 'Six levels, each with everything before it', find: EXHAUST.join(' '), body: () => `<ol>${EXHAUST.slice(1).map(t => `<li>${t}</li>`).join('')}</ol><p>A long rest with food and drink takes away one level.</p>` }],
     spells: [...SRD].sort(byLevel).map(s => ({ name: s.name, tag: s.conc ? 'concentration' : '', small: [s.level ? `${R.ORD[s.level]} level` : 'Cantrip', s.classes?.includes('bard') ? 'bard' : '', String(s.time || '').split(', which')[0], s.range].filter(Boolean).join(', '), find: `${s.school} ${s.text}`, body: () => spellBody(s) })),
     feats: FEATS.map(f => ({ name: f.name, small: featNeeds(f), find: f.text || '', body: () => f.text ? `<p class="soft">${esc(f.source)}</p><p class="pre">${esc(f.text)}</p>` : `${f.raises ? `<p>Raises ${f.raises.map(a => R.ABILITIES[a]).join(' or ')} by 1.</p>` : ''}<p class="soft">In the ${esc(f.source)}.</p>${needsBook('The full text appears here')}` })),
+    subs: SUBS.map(s => ({ name: s.name, small: subNames(s), find: s.features.map(f => `${f.name} ${f.text || ''}`).join(' '), body: () => subBody(s) })),
     gear: BROWSE.gear.map(g => ({ name: g.name, small: [g.kind, g.facts, g.cost, g.weight].filter(Boolean).join(', '), find: `${g.kind} ${g.facts || ''} ${g.text || ''}`, body: g.text ? () => R.markup(g.text) : null })),
     magic: BROWSE.magic.map(m => ({ name: m.name, small: m.kind, find: `${m.kind} ${m.text}`, body: () => R.markup(m.text) })),
     beasts: [...beasts].sort((a, b) => R.crValue(a.cr) - R.crValue(b.cr) || a.name.localeCompare(b.name)).map(b => ({ name: b.name, small: beastFacts(b), find: [b.size, b.skills, ...[b.traits, b.actions, b.reactions].flat().map(t => `${t.name} ${t.text}`)].join(' '), body: () => beastBody(b) })),
@@ -294,6 +301,8 @@ const levelView = () => {
   const chosen = (key, list) => list.map((s, i) => `<div class="pool"><span><b>${esc(s.name)}</b> <span class="soft">${s.level ? R.ORD[s.level] + ' level' : 'cantrip'}</span></span>${btn('unpick', `${key}|${i}`, 'Remove', 'link')}</div>`).join('');
   const con = R.abilityMod(C, 'con'), secrets = R.SECRETS_LEVELS.includes(n), g = R.gains(C, n);
   return `${g.length ? `<h3>You gain</h3><ul>${g.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    ${n >= SUBCLASS.level && !C.subclass && SUBS.length ? `<h3>${SUBCLASS.title}</h3><div class="fields"><label class="f wide"><span>Its features go on your sheet as you reach their levels</span><select data-l="subPick"><option value="">Decide later, under More</option>${SUBS.map(s => `<option ${L.subPick === s.name ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label></div>${L.subclass ? `<div class="browse"><div class="body">${subBody(L.subclass)}</div></div>${L.subclass.note ? `<p class="soft">${esc(L.subclass.note)}</p>` : ''}` : ''}` : ''}
+    ${g.includes('Additional Magical Secrets') ? '<p class="soft">Add the two spells afterwards: Spells, Add a spell, Every class. Then edit each one and mark it as extra.</p>' : ''}
     <h3>Hit points</h3>${radio('hp', 'avg', `Take the average: 5 ${R.sign(con)}`)}<div class="row">${radio('hp', 'roll', `Roll a d8 ${R.sign(con)}`)}${L.hp === 'roll' ? `<input data-l="roll" type="number" inputmode="numeric" min="1" max="8" value="${esc(L.roll)}" aria-label="Your d8 roll" placeholder="Your roll" class="own">${btn('hpRoll', '', 'Roll for me')}` : ''}</div>
     ${R.ASI_LEVELS.includes(n) ? `<h3>Improvement</h3>${radio('asi', 'two', 'Raise one score by 2')}${L.asi === 'two' ? `<div class="fields">${abil('a', 'Score')}</div>` : ''}
       ${radio('asi', 'split', 'Raise two scores by 1')}${L.asi === 'split' ? `<div class="fields">${abil('a', 'First')}${abil('b', 'Second')}</div>` : ''}
@@ -344,7 +353,7 @@ const ACT = {
   hd: a => commit('hit dice', c => { c.state.hdUsed = Math.min(c.level, Math.max(0, c.state.hdUsed - a)); }),
   slot: a => { const [l, d] = split(a); commit(`${R.ORD[l]}-level slot`, c => R.spendSlot(c, +l, -d)); },
   use: a => { const [id, d] = split(a); commit(feature(id).name, c => { c.state.used[id] = Math.max(0, (c.state.used[id] || 0) - d); }); },
-  spend: a => { const f = feature(a), pool = f.spends || a; if (f.roll) { const r = R.rollDice(R.fill(C, f.roll)); say(r.total, f.name, r.detail); } else say(R.inspirationDie(C.level), f.name, 'Give this die to an ally.'); commit(f.name, c => { c.state.used[pool] = (c.state.used[pool] || 0) + 1; }); },
+  spend: a => { const f = feature(a), pool = f.spends || a; if (f.roll) { const r = R.rollDice(R.fill(C, f.roll)); say(r.total, f.name, r.detail); } else if (f.spends) say('', f.name, 'One use of Bardic Inspiration spent.'); else say(R.inspirationDie(C.level), f.name, 'Give this die to an ally.'); commit(f.name, c => { c.state.used[pool] = (c.state.used[pool] || 0) + 1; }); },
   cast: a => {
     const [i, l] = split(a), s = C.spells[i], ritual = l === 'r', lv = ritual ? s.level : +l, d = R.spellDice(C, s, lv), old = C.state.conc, save = R.spellSave(s);
     const r = d && R.rollDice(d.dice);
@@ -406,7 +415,7 @@ const ACT = {
   browseKind: a => { B.kind = a; drawBrowse(); $('#dlg').scrollTop = 0; $(`[data-act=browseKind][data-arg=${a}]`).focus({ preventScroll: true }); },
 
   menu: () => show(esc(C.name), menuView),
-  level: () => { L = { hp: 'avg', roll: '', asi: '', a: '', b: '', feat: '', featPick: '', featInfo: null, featText: '', featAb: '', picks: [], cantrips: [], expertise: [], swapOut: '', swapIn: null }; openLevel(); },
+  level: () => { L = { hp: 'avg', roll: '', asi: '', a: '', b: '', feat: '', featPick: '', featInfo: null, featText: '', featAb: '', picks: [], cantrips: [], expertise: [], swapOut: '', swapIn: null, subPick: '', subclass: null }; openLevel(); },
   hpRoll: () => { L.roll = R.rollDie(8); drawDialog(); },
   lpick: k => {
     const n = C.level + 1, can = k === 'cantrips', top = R.slotsMax(n).length;
@@ -420,10 +429,13 @@ const ACT = {
     const n = C.level + 1; close(); say(n, `${C.name} is now level ${n}`, 'Undo takes it back.'); commit(`level ${n}`, c => R.levelUp(c, L));
   },
 
+  subclass: () => show(SUBCLASS.title, subView),
+  subclassDo: a => { const s = SUBS[a]; close(); tab = 'features'; say('', s.name, s.note || 'Its features are on your sheet.'); commit(s.name, c => R.setSubclass(c, s)); scrollTo(0, 0); },
+
   blank: () => { C = R.blankBard(); persist(); render(); ACT.edit(); },
   import: () => { const f = Object.assign(document.createElement('input'), { type: 'file' }); f.onchange = async () => {
     try { const text = await f.files[0].text(), book = R.readBook(text);
-      if (book) { localStorage.setItem('rulebook', JSON.stringify(book)); useBook(book); say('', 'Your rulebook is ready', `${book.spells.length} spells, ${book.feats.length} feats and ${book.beasts.length} beasts, saved on this device.`); renderTray(); if (view) drawDialog(); navigator.storage?.persist?.(); return; }
+      if (book) { localStorage.setItem('rulebook', JSON.stringify(book)); useBook(book); say('', 'Your rulebook is ready', `${bookCounts()}, saved on this device.`); if (C && R.fillSubclass(structuredClone(C), SUBS)) commit('college texts', c => R.fillSubclass(c, SUBS)); else render(); if (view) drawDialog(); navigator.storage?.persist?.(); return; }
       const next = R.readSheet(text); if ($('#dlg').open) close(); say('', `${next.name} is ready`, 'Saved on this device.'); commit('open a character file', () => { C = next; }); navigator.storage?.persist?.(); }
     catch (e) { alert(`That file could not be opened. ${e instanceof SyntaxError ? 'It is not a file from this app.' : e.name === 'QuotaExceededError' ? 'This device has no room for it.' : e.message}`); }
   }; f.click(); },
@@ -458,20 +470,21 @@ document.addEventListener('change', e => {
   else if (t.id === 'pall') { P.all = t.checked; $('#plist').innerHTML = pickList(); }
   else if (d.expert) { L.expertise = t.checked ? [...L.expertise, d.expert] : L.expertise.filter(x => x !== d.expert); drawDialog(); }
   else if (d.l === 'featPick') { const f = FEATS.find(x => x.name === t.value) || null; Object.assign(L, { featInfo: f, feat: f?.name || '', featText: f?.text || '', featAb: f?.raises?.length === 1 ? f.raises[0] : '' }); drawDialog(); }
+  else if (d.l === 'subPick') { L.subclass = SUBS.find(s => s.name === t.value) || null; drawDialog(); }
   else if (['hp', 'asi', 'swapOut'].includes(d.l)) drawDialog();
 });
 // The event arrives late: by then the next dialog may already be open.
 $('#dlg').addEventListener('close', () => { if (!$('#dlg').open) view = null; });
 
 render();
-let META = [];
+let META = [], SUBMETA = [];
 function useBook(book) {
-  BOOK = book; SRD = book.spells;
+  BOOK = book; SRD = book.spells; SUBS = R.joinSubclasses(SUBMETA, book.subclasses);
   FEATS = book.feats.map(f => ({ ...f, ...META.find(m => m.name === f.name), text: f.text, source: f.source })).sort((a, b) => a.name.localeCompare(b.name));
 }
 Promise.all(['spells.json', 'more.json'].map(f => fetch(f).then(r => r.json()))).then(([srd, more]) => {
   srd.filter(s => more.alsoBard.includes(s.name)).forEach(s => s.classes.push('bard'));
-  SRD = srd; META = FEATS = more.feats; CONDITIONS = more.conditions;
+  SRD = srd; META = FEATS = more.feats; CONDITIONS = more.conditions; SUBS = SUBMETA = more.subclasses.filter(s => s.class === 'bard');
   const book = store.get('rulebook'); if (book) useBook(R.readBook(book));
 }).catch(() => { say('!', 'The spell list could not be loaded', 'Open the app once with internet.'); renderTray(); });
 fetch('browse.json').then(r => r.json()).then(d => { BROWSE = d; }).catch(() => {});

@@ -82,7 +82,7 @@ assert.ok(feats.every(f => !f.text), 'no feat texts in the public files');
 
 // Rulebook file
 assert.equal(R.readBook(JSON.stringify(C)), null); assert.throws(() => R.readBook('{"format":"bard-rulebook","spells":1}'));
-assert.deepEqual(R.readBook('{"format":"bard-rulebook","spells":[{"name":"A","level":"3","text":"t"},{}],"feats":[{"name":"B","raises":["cha","x"]}]}'), { format: 'bard-rulebook', spells: [{ name: 'A', text: 't', level: 3, conc: false, ritual: false, classes: [] }], feats: [{ name: 'B', raises: ['cha'] }], beasts: [] });
+assert.deepEqual(R.readBook('{"format":"bard-rulebook","spells":[{"name":"A","level":"3","text":"t"},{}],"feats":[{"name":"B","raises":["cha","x"]}]}'), { format: 'bard-rulebook', spells: [{ name: 'A', text: 't', level: 3, conc: false, ritual: false, classes: [] }], feats: [{ name: 'B', raises: ['cha'] }], beasts: [], subclasses: [] });
 
 // Beast forms
 const beasts = JSON.parse(readFileSync(new URL('./tools/open-beasts.json', import.meta.url), 'utf8'));
@@ -108,6 +108,18 @@ assert.equal(R.markup('#### A\n**b** *c* <i>\n- x\n- y\n\n| h |\n|---|\n| 1 |'),
 const entries = browse.rules.map(r => ({ name: r.name, find: r.text }));
 assert.equal(R.search(entries, 'cover')[0].name, 'Cover'); assert.ok(R.search(entries, 'grappled').some(e => e.name === 'Melee Attacks')); assert.equal(R.search(entries, '').length, entries.length); assert.equal(R.search(entries, 'xyzzy').length, 0);
 assert.equal(browse.gear.find(g => g.name === 'Rapier').facts, '1d8 piercing, finesse');
+
+// Subclasses
+const { subclasses } = JSON.parse(readFileSync(new URL('./more.json', import.meta.url), 'utf8')), sub = n => subclasses.find(s => s.name === 'College of ' + n);
+assert.ok(subclasses.every(s => s.class in R.SUBCLASSES && (s.name === 'College of Lore' || s.features.every(f => !f.text))), 'only the open college has texts');
+const col = bard(2); R.levelUp(col, { hp: 'avg', subclass: sub('Valor') });
+assert.deepEqual(col.features.filter(f => f.kind === 'Subclass').map(f => f.name), ['Bonus Proficiencies', 'Combat Inspiration']); assert.ok(R.gains(col, 6).includes('Extra Attack')); assert.ok(/martial weapons/.test(col.proficiencies));
+for (let l = 4; l <= 14; l++) R.levelUp(col, { hp: 'avg' }); assert.ok(col.features.some(f => f.name === 'Battle Magic')); assert.ok(!col.future.length);
+R.setSubclass(col, sub('Whispers')); assert.equal(col.features.filter(f => f.kind === 'Subclass').length, 4); assert.equal(R.fill(col, '{blades}'), '5d6'); assert.equal(col.subclass, 'College of Whispers');
+const own = bard(5); own.features.push({ id: 'x1', name: 'Silver Tongue', text: 'mine' }); R.setSubclass(own, sub('Eloquence')); assert.equal(own.features.filter(f => f.name === 'Silver Tongue').length, 1, 'a feature you wrote is not doubled');
+const readSubs = R.joinSubclasses(subclasses, [{ name: 'College of Eloquence', features: [{ name: 'Unsettling Words', text: 'from the book' }] }, { name: 'College of Lore', features: [{ name: 'Cutting Words', text: 'scan' }] }]);
+assert.equal(R.fillSubclass(own, readSubs), 1); assert.equal(own.features.find(f => f.name === 'Unsettling Words').text, 'from the book'); assert.equal(R.fillSubclass(own, readSubs), 0); assert.ok(readSubs[0].features[1].text.startsWith('Also at 3rd level'));
+own.weapons[0].bonus = 0; assert.deepEqual(R.readSheet(JSON.stringify(own)), own);
 
 // Word file
 const odd = R.readSheet(JSON.stringify({ ...C, name: 'Äda & <Co>\u0001', spells: [spell('Sleep')], items: [{ name: 'Lute', qty: 1, weight: 2, notes: 'old\nworn' }] }));

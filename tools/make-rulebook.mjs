@@ -14,11 +14,11 @@ const readCommand = ([pdf, first, last, out]) => MAC ? osascript('pages', pdf, f
 const wordsCommand = (from, to) => MAC ? osascript('words', from, to) : powershell('check-words.ps1', '-In', from, '-Out', to);
 // The Mac holds on to every page picture until a batch is done, so its batches are smaller and fewer.
 const BATCH = MAC ? 5 : 15, WORKERS = Math.max(1, Math.min(MAC ? 3 : 6, os.cpus().length - 2));
-// Page numbers count from the start of the PDF, not the printed ones.
+// Page numbers count from the start of the PDF, not the printed ones. Subclasses are searched for by their headings: first in the likely pages, then in a wider range.
 const BOOKS = [
-  { id: 'phb', source: 'PHB', find: /Core Rulebooks.*\.pdf$/i, spells: [191, 268], feats: [152, 161] },
-  { id: 'xge', source: 'XGE', find: /Xanathar.*\.pdf$/i, spells: [150, 174], feats: [72, 77] },
-  { id: 'tce', source: 'TCE', find: /Tasha.*cauldron.*\.pdf$/i, spells: [108, 120], feats: [82, 87] },
+  { id: 'phb', source: 'PHB', find: /Core Rulebooks.*\.pdf$/i, spells: [191, 268], feats: [152, 161], look: [[40, 64], [20, 110]] },
+  { id: 'xge', source: 'XGE', find: /Xanathar.*\.pdf$/i, spells: [150, 174], feats: [72, 77], look: [[10, 20], [5, 60]] },
+  { id: 'tce', source: 'TCE', find: /Tasha.*cauldron.*\.pdf$/i, spells: [108, 120], feats: [82, 87], look: [[24, 36], [10, 70]] },
 ];
 const BARD = ['Blade Ward', 'Friends', 'Thunderclap', 'Dissonant Whispers', 'Earth Tremor', 'Cloud of Daggers', 'Crown of Madness', 'Phantasmal Force', 'Pyrotechnics', 'Skywrite', 'Warding Wind', 'Catnap', 'Enemies Abound', 'Feign Death', 'Intellect Fortress', 'Charm Monster', 'Skill Empowerment', 'Synaptic Static', 'Dream of the Blue Veil', 'Mass Polymorph', 'Power Word Heal', 'Psychic Scream'];
 const FEATS = {
@@ -30,12 +30,13 @@ const FEATS = {
 const ALIAS = { "melf's acid arrow": 'Acid Arrow', "bigby's hand": 'Arcane Hand', "mordenkainen's sword": 'Arcane Sword', "nystul's magic aura": "Arcanist's Magic Aura", "evard's black tentacles": 'Black Tentacles', "tenser's floating disk": 'Floating Disk', "otiluke's freezing sphere": 'Freezing Sphere', "tasha's hideous laughter": 'Hideous Laughter', "drawmij's instant summons": 'Instant Summons', "otto's irresistible dance": 'Irresistible Dance', "mordenkainen's magnificent mansion": 'Magnificent Mansion', "mordenkainen's faithful hound": 'Faithful Hound', "mordenkainen's private sanctum": 'Private Sanctum', "otiluke's resilient sphere": 'Resilient Sphere', "leomund's secret chest": 'Secret Chest', "rary's telepathic bond": 'Telepathic Bond', "leomund's tiny hut": 'Tiny Hut' };
 
 /* 1. Read the pages, several at a time, skipping those in the cache */
-async function readPages() {
+const pageFile = (b, n) => path.join(cache, b.id, String(n).padStart(4, '0') + '.json'), pagesOf = ([a, z]) => Array.from({ length: z - a + 1 }, (_, i) => a + i);
+async function readPages(wanted) { // pairs of a book and its page ranges
   const jobs = []; if (!process.argv[2]) fs.mkdirSync(pdfs, { recursive: true });
-  for (const b of BOOKS) {
+  for (const [b, ranges] of wanted) {
     const pdf = fs.readdirSync(pdfs).find(f => b.find.test(f));
     const out = path.join(cache, b.id); fs.mkdirSync(out, { recursive: true });
-    const missing = [b.spells, b.feats].flatMap(([a, z]) => Array.from({ length: z - a + 1 }, (_, i) => a + i)).filter(n => !fs.existsSync(path.join(out, String(n).padStart(4, '0') + '.json')));
+    const missing = [...new Set(ranges.flatMap(pagesOf))].filter(n => !fs.existsSync(pageFile(b, n)));
     if (missing.length && !pdf) throw new Error(`No PDF found for ${b.source} in ${pdfs}`);
     for (let i = 0; i < missing.length; i++) { const first = missing[i]; let last = first; while (missing[i + 1] === last + 1 && last - first < BATCH - 1) last = missing[++i]; jobs.push([path.join(pdfs, pdf), first, last, out]); }
   }
@@ -71,7 +72,9 @@ const WORD = /[A-Za-zÀ-ÿ}]+(?:['’][A-Za-z]+)?/g, low = w => w.toLowerCase().
 const srdCount = new Map(), bookCount = new Map(), bump = (m, t) => { for (const w of t.match(WORD) || []) m.set(low(w), (m.get(low(w)) || 0) + 1); };
 SRD.forEach(s => bump(srdCount, s.name + ' ' + s.text + ' ' + s.comps));
 let valid = new Set();
-const known = w => srdCount.has(w) || valid.has(w) || /'s$/.test(w) && known(w.slice(0, -2));
+// Words of the open rules outside the spells, such as bard. They count as right, but do not weigh in when a word is repaired.
+const openWords = new Set((fs.readFileSync(path.join(root, 'browse.json'), 'utf8') + fs.readFileSync(path.join(root, 'more.json'), 'utf8')).match(WORD).map(low));
+const known = w => srdCount.has(w) || valid.has(w) || openWords.has(w) || /'s$/.test(w) && known(w.slice(0, -2));
 const SWAP = [['c', 'e'], ['i', 'l'], ['l', 'i'], ['i', 't'], ['t', 'i'], ['h', 'b'], ['b', 'h'], ['rn', 'm'], ['m', 'rn'], ['}', 'y'], ['j', 'y'], ['ii', 'n'], ['li', 'h'], ['f', 't'], ['l', 't'], ['t', 'l'], ['a', 'o'], ['o', 'a'], ['n', 'u'], ['u', 'n'], ['v', 'y'], ['é', 'e'], ['ä', 'a'], ['ö', 'o'], ['vv', 'w'], ['cl', 'd'], ['q', 'g'], ['g', 'q'], ['e', 'c'], ['yv', 'w'], ['cor', 'conj']];
 const step = w => SWAP.flatMap(([a, b]) => { const out = []; for (let i = w.indexOf(a); i >= 0; i = w.indexOf(a, i + 1)) out.push(w.slice(0, i) + b + w.slice(i + a.length)); return out; });
 // Several c for e in one word is the usual slip in these scans, so all combinations of that one are tried.
@@ -171,18 +174,63 @@ function featsOf(lines, names, b) {
     if (need) f.needs = { any: abil(need[1]), min: +need[2] }; if (up) f.raises = abil(up[1]); return f; });
 }
 
-await readPages();
-const raw = BOOKS.map(b => {
-  const read = ([a, z]) => Array.from({ length: z - a + 1 }, (_, i) => pageLines(path.join(cache, b.id, String(a + i).padStart(4, '0') + '.json'))).flat();
-  const lines = { spells: read(b.spells), feats: read(b.feats) };
+/* Subclasses: a heading with the subclass's name, followed by the headings of its features in order. The names come from more.json. */
+const SUBCLASSES = JSON.parse(fs.readFileSync(path.join(root, 'more.json'), 'utf8')).subclasses, READ_ABOUT = 300; // lines: more than any subclass takes
+const isHead = (l, name) => /^[^a-z]*$|^[A-Z]/.test(l.text.trim()) && far(shape(l.text), shape(name)) <= (name.length > 12 ? 2 : name.length > 6 ? 1 : 0);
+function locate(lines, subs) {
+  const heads = subs.flatMap(s => lines.flatMap((l, i) => isHead(l, s.name) ? [{ s, i }] : [])).sort((a, b) => a.i - b.i);
+  const tries = heads.map((h, k) => {
+    const end = Math.min(lines.length, h.i + READ_ABOUT, heads.slice(k + 1).find(x => x.s !== h.s)?.i ?? Infinity); let from = h.i + 1; const at = [];
+    for (const f of h.s.features) {
+      const all = []; for (let i = from; i < end; i++) if (isHead(lines[i], f.name)) all.push(i);
+      // A table can list the same names: the real heading has its text below it.
+      const i = all.find(i => (lines[i + 1]?.text.length || 0) > 25 || LEVEL_LINE.test(lines[i + 1]?.text || '')) ?? all[0]; if (i === undefined) continue; at.push([f, i]); from = i + 1;
+    }
+    return { ...h, at, end };
+  });
+  return subs.map(s => tries.filter(t => t.s === s).sort((a, b) => b.at.length - a.at.length)[0] || { s, at: [] });
+}
+const LEVEL_LINE = /^\W*\w{1,5}[- ]?level .*(feature|ability)\W*$/i;
+async function findSubclasses(b) {
+  const subs = SUBCLASSES.filter(s => s.source === b.source); let found = [], lines = [];
+  for (const range of b.look) {
+    await readPages([[b, [range]]]);
+    lines = pagesOf(range).flatMap(n => pageLines(pageFile(b, n))).filter(l => !running(l)); found = locate(lines, subs);
+    if (found.every(f => f.at.length === f.s.features.length)) break;
+  }
+  const used = found.filter(f => f.at.length); if (!used.length) return [];
+  return lines.slice(Math.min(...used.map(f => f.i)), Math.max(...used.map(f => f.end)));
+}
+function subclassesOf(lines, b) {
+  return locate(lines, SUBCLASSES.filter(s => s.source === b.source)).filter(f => f.at.length).map(({ s, at, end }) => {
+    let block = [];
+    const features = at.map(([f, i], k) => {
+      const doubts = new Set(), last = k === at.length - 1; let body = lines.slice(i + 1, last ? Math.min(end, i + 45) : at[k + 1][1]);
+      // Creatures a feature brings have their own block, which can stand anywhere on the page.
+      const own = body.findIndex(l => /^DANC[IL]NG ITEM$/.test(l.text.trim())); if (own >= 0) { block = body.slice(own); body = body.slice(0, own); }
+      if (last) { const stop = body.findIndex((l, j) => j > 1 && /^[A-Z][A-Z' ]{4,}$/.test(l.text.trim())); if (stop > 0) body = body.slice(0, stop); }
+      if (LEVEL_LINE.test(body[0]?.text || '')) body = body.slice(1);
+      const text = polish(f.name, join(body, doubts)), check = [...doubts].filter(w => !FINE.has(low(w)) && new RegExp('\\b' + w + '\\b').test(text));
+      return { name: f.name, text, page: lines[i].page, ...(check.length && !f.text ? { check } : {}) };
+    });
+    const host = block.length && features.find(f => f.name === 'Animating Performance'); if (host) { host.text += '\n' + polish('', join(block, new Set())); host.check = [...(host.check || []), 'stat block']; }
+    return { class: s.class, name: s.name, source: `${b.source}, PDF page ${features[0].page}`, features: features.map(({ page, ...f }) => f) };
+  });
+}
+
+await readPages(BOOKS.map(b => [b, [b.spells, b.feats]]));
+const raw = [];
+for (const b of BOOKS) {
+  const read = r => pagesOf(r).flatMap(n => pageLines(pageFile(b, n)));
+  const lines = { spells: read(b.spells), feats: read(b.feats), subclasses: await findSubclasses(b) };
   for (const k in lines) { lines[k] = lines[k].filter(l => !running(l)); lines[k].forEach(l => { l.text = digits(l.text); bump(bookCount, l.text); }); }
-  return { ...b, lines };
-});
+  raw.push({ ...b, lines });
+}
 const unknown = [...bookCount.keys()].filter(w => w.length > 1), tries = new Set(unknown);
 unknown.filter(w => !srdCount.has(w)).forEach(w => guesses(w).forEach(g => { if (srdCount.has(g) || bookCount.has(g)) tries.add(g); }));
 raw.forEach(b => Object.values(b.lines).forEach(L => L.forEach((l, i) => { const a = l.text.match(/([A-Za-z]+)[-—]?$/), c = L[i + 1]?.text.match(/^[a-z]+/); if (a && c) [a[1] + c[0], ...cToE(low(a[1] + c[0]))].forEach(w => tries.add(low(w))); (l.text.match(/[A-Za-z]{2,} [a-z]{2,}/g) || []).forEach(p => tries.add(low(p.replace(' ', '')))); })));
 valid = new Set(spellcheck([...tries]));
-const all = raw.flatMap(b => spellsOf(b.lines.spells, b)), feats = raw.flatMap(b => featsOf(b.lines.feats, FEATS[b.id], b));
+const all = raw.flatMap(b => spellsOf(b.lines.spells, b)), feats = raw.flatMap(b => featsOf(b.lines.feats, FEATS[b.id], b)), subclasses = raw.flatMap(b => subclassesOf(b.lines.subclasses, b));
 const srd = new Map(SRD.map(s => [plain(s.name), s])), official = s => srd.get(plain(s.name)) || srd.get(plain(ALIAS[s.name.toLowerCase()] || ''));
 const alsoBard = new Set(JSON.parse(fs.readFileSync(path.join(root, 'more.json'), 'utf8')).alsoBard);
 // Where the PDF and the open rules say the same, the clean wording of the open rules is used; otherwise the PDF decides.
@@ -197,15 +245,19 @@ const spells = all.map(s => {
 // Forms for Polymorph: the open rules' beasts, checked against the Monster Manual, plus the ones only the book has, typed off its pages.
 const extra = path.join(root, 'private', 'book-beasts.json');
 const beasts = [...JSON.parse(fs.readFileSync(path.join(here, 'open-beasts.json'), 'utf8')), ...(fs.existsSync(extra) ? JSON.parse(fs.readFileSync(extra, 'utf8')) : [])];
-fs.writeFileSync(path.join(root, 'private', 'rulebook.json'), JSON.stringify({ format: 'bard-rulebook', spells, feats, beasts }));
+fs.writeFileSync(path.join(root, 'private', 'rulebook.json'), JSON.stringify({ format: 'bard-rulebook', spells, feats, beasts, subclasses }));
 
 /* 5. Grade the reading on the spells whose official text we have */
 let words = 0, bad = 0, numbers = 0, badNumbers = 0; const report = [];
 for (const s of all.filter(official)) { const a = tok(s.text), b = tok(official(s).text), w = wrong(a, b), nums = a.filter(x => /\d/.test(x)), bn = w.filter(x => /\d/.test(x)); words += a.length; bad += w.length; numbers += nums.length; badNumbers += bn.length; report.push([w.length / Math.max(1, a.length), s.name, a.length, b.length, w.slice(0, 14).join(' '), w]); }
 console.log(`Found ${all.length} spells (${spells.filter(s => !official(s)).length} not in the open rules, ${BARD.filter(n => spells.some(s => plain(s.name) === plain(n))).length} of ${BARD.length} for bards) and ${feats.length} of ${Object.values(FEATS).flat().length} feats.`);
 console.log(`Compared with the official text of ${report.length} spells: ${(100 - bad / words * 100).toFixed(2)}% of ${words} words and ${(100 - badNumbers / numbers * 100).toFixed(2)}% of ${numbers} numbers agree.`);
+const wantedSubs = SUBCLASSES.flatMap(s => s.features.map(f => [s, f])), subText = (s, f) => subclasses.find(x => x.name === s.name)?.features.find(x => x.name === f.name);
+console.log(`Found ${subclasses.length} of ${SUBCLASSES.length} subclasses, with ${wantedSubs.filter(([s, f]) => subText(s, f)?.text).length} of ${wantedSubs.length} features.`);
+const open = wantedSubs.filter(([s, f]) => f.text && subText(s, f)); if (open.length) console.log(`Checked against the open rules: ${open.map(([s, f]) => `${f.name} ${(agree(subText(s, f).text, f.text) * 100).toFixed(0)}%`).join(', ')}.`);
+const lostSubs = wantedSubs.filter(([s, f]) => !subText(s, f)?.text); if (lostSubs.length) console.log('Subclass features not found:', lostSubs.map(([s, f]) => `${f.name} (${s.name})`).join(', '));
 const absent = SRD.filter(s => !all.some(x => official(x) === s)); if (absent.length) console.log('In the open rules but not found in the PDFs:', absent.map(s => s.name).join(', '));
-const flagged = [...spells, ...feats].filter(s => s.check); console.log(`Written to private/rulebook.json, with ${beasts.length} beasts. ${flagged.length} entries are marked for a look at the PDF: ${flagged.map(s => s.name).join(', ')}.`);
+const flagged = [...spells, ...feats, ...subclasses.flatMap(s => s.features)].filter(s => s.check); console.log(`Written to private/rulebook.json, with ${beasts.length} beasts. ${flagged.length} entries are marked for a look at the PDF: ${flagged.map(s => s.name).join(', ')}.`);
 if (process.argv.includes('--details')) console.log('text from the PDF instead of the open rules:', fromPdf.join(', '));
 if (process.argv.includes('--details')) fs.writeFileSync(path.join(cache, 'all.json'), JSON.stringify(all));
 const missing = BARD.filter(n => !spells.some(s => plain(s.name) === plain(n))); if (missing.length) console.log('Bard spells not found:', missing.join(', '));

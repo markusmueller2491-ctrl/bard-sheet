@@ -195,5 +195,251 @@
     "speed": 5
    }
   }
+ ],
+ "subclasses": [
+  {
+   "class": "bard",
+   "name": "College of Lore",
+   "source": "PHB",
+   "note": "Pick your three new skills under Edit character.",
+   "features": [
+    {
+     "level": 3,
+     "name": "Bonus Proficiencies",
+     "text": "When you join the College of Lore at 3rd level, you gain proficiency with three skills of your choice."
+    },
+    {
+     "level": 3,
+     "name": "Cutting Words",
+     "action": "reaction",
+     "spends": "bardic",
+     "roll": "1{bi}",
+     "text": "Also at 3rd level, you learn how to use your wit to distract, confuse, and otherwise sap the confidence and competence of others.\nWhen a creature that you can see within 60 feet of you makes an attack roll, an ability check, or a damage roll, you can use your reaction to expend one of your uses of Bardic Inspiration, rolling a Bardic Inspiration die and subtracting the number rolled from the creature’s roll.\nYou can choose to use this feature after the creature makes its roll, but before the GM determines whether the attack roll or ability check succeeds or fails, or before the creature deals its damage. The creature is immune if it can’t hear you or if it’s immune to being charmed."
+    },
+    {
+     "level": 6,
+     "name": "Additional Magical Secrets",
+     "text": "At 6th level, you learn two spells of your choice from any class. A spell you choose must be of a level you can cast, as shown on the Bard table, or a cantrip. The chosen spells count as bard spells for you but don’t count against the number of bard spells you know."
+    },
+    {
+     "level": 14,
+     "name": "Peerless Skill",
+     "spends": "bardic",
+     "roll": "1{bi}",
+     "text": "Starting at 14th level, when you make an ability check, you can expend one use of Bardic Inspiration. Roll a Bardic Inspiration die and add the number rolled to your ability check. You can choose to do so after you roll the die for the ability check, but before the GM tells you whether you succeed or fail."
+    }
+   ]
+  },
+  {
+   "class": "bard",
+   "name": "College of Valor",
+   "source": "PHB",
+   "proficiencies": "medium armor, shields, martial weapons",
+   "features": [
+    {
+     "level": 3,
+     "name": "Bonus Proficiencies"
+    },
+    {
+     "level": 3,
+     "name": "Combat Inspiration"
+    },
+    {
+     "level": 6,
+     "name": "Extra Attack"
+    },
+    {
+     "level": 14,
+     "name": "Battle Magic",
+     "action": "bonus"
+    }
+   ]
+  },
+  {
+   "class": "bard",
+   "name": "College of Glamour",
+   "source": "XGE",
+   "features": [
+    {
+     "level": 3,
+     "name": "Mantle of Inspiration",
+     "action": "bonus",
+     "spends": "bardic"
+    },
+    {
+     "level": 3,
+     "name": "Enthralling Performance",
+     "uses": {
+      "max": "1",
+      "reset": "short"
+     }
+    },
+    {
+     "level": 6,
+     "name": "Mantle of Majesty",
+     "action": "bonus",
+     "uses": {
+      "max": "1",
+      "reset": "long"
+     }
+    },
+    {
+     "level": 14,
+     "name": "Unbreakable Majesty",
+     "action": "bonus",
+     "uses": {
+      "max": "1",
+      "reset": "short"
+     }
+    }
+   ]
+  },
+  {
+   "class": "bard",
+   "name": "College of Swords",
+   "source": "XGE",
+   "proficiencies": "medium armor, scimitar",
+   "note": "Choose your fighting style with your DM and note it in the feature.",
+   "features": [
+    {
+     "level": 3,
+     "name": "Bonus Proficiencies"
+    },
+    {
+     "level": 3,
+     "name": "Fighting Style"
+    },
+    {
+     "level": 3,
+     "name": "Blade Flourish",
+     "spends": "bardic",
+     "roll": "1{bi}"
+    },
+    {
+     "level": 6,
+     "name": "Extra Attack"
+    },
+    {
+     "level": 14,
+     "name": "Master’s Flourish"
+    }
+   ]
+  },
+  {
+   "class": "bard",
+   "name": "College of Whispers",
+   "source": "XGE",
+   "features": [
+    {
+     "level": 3,
+     "name": "Psychic Blades",
+     "spends": "bardic",
+     "roll": "{blades}"
+    },
+    {
+     "level": 3,
+     "name": "Words of Terror",
+     "uses": {
+      "max": "1",
+      "reset": "short"
+     }
+    },
+    {
+     "level": 6,
+     "name": "Mantle of Whispers",
+     "action": "reaction",
+     "uses": {
+      "max": "1",
+      "reset": "short"
+     }
+    },
+    {
+     "level": 14,
+     "name": "Shadow Lore",
+     "action": "action",
+     "uses": {
+      "max": "1",
+      "reset": "long"
+     }
+    }
+   ]
+  },
+  {
+   "class": "bard",
+   "name": "College of Creation",
+   "source": "TCE",
+   "features": [
+    {
+     "level": 3,
+     "name": "Mote of Potential"
+    },
+    {
+     "level": 3,
+     "name": "Performance of Creation",
+     "action": "action",
+     "uses": {
+      "max": "1",
+      "reset": "long"
+     }
+    },
+    {
+     "level": 6,
+     "name": "Animating Performance",
+     "action": "action",
+     "uses": {
+      "max": "1",
+      "reset": "long"
+     }
+    },
+    {
+     "level": 14,
+     "name": "Creative Crescendo"
+    }
+   ]
+  },
+  {
+   "class": "bard",
+   "name": "College of Eloquence",
+   "source": "TCE",
+   "features": [
+    {
+     "level": 3,
+     "name": "Silver Tongue",
+     "min10": [
+      "persuasion",
+      "deception"
+     ]
+    },
+    {
+     "level": 3,
+     "name": "Unsettling Words",
+     "action": "bonus",
+     "spends": "bardic",
+     "roll": "1{bi}"
+    },
+    {
+     "level": 6,
+     "name": "Unfailing Inspiration"
+    },
+    {
+     "level": 6,
+     "name": "Universal Speech",
+     "action": "action",
+     "uses": {
+      "max": "1",
+      "reset": "long"
+     }
+    },
+    {
+     "level": 14,
+     "name": "Infectious Inspiration",
+     "action": "reaction",
+     "uses": {
+      "max": "cha",
+      "reset": "long"
+     }
+    }
+   ]
+  }
  ]
 }
