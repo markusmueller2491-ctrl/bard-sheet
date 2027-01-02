@@ -168,8 +168,10 @@ function spellsOf(lines, b) {
     s.text = join(body.slice(i), doubts); for (const k of ['time', 'range', 'comps', 'dur', 'text']) s[k] = polish(s.name, s[k]); s.dur = s.dur.replace(/^./, c => c.toUpperCase()); [...doubts].forEach(w => { if (FINE.has(low(w)) || !new RegExp('\\b' + w + '\\b').test(s.text)) doubts.delete(w); }); s.source = `${b.source}, PDF page ${lines[h.at - 1].page}`; if (doubts.size) s.check = [...doubts]; return s;
   });
 }
+// A heading in capitals, also when some of them were read as small letters: CHARgER.
+const inCapitals = t => /^[^A-Za-z]*[A-Z]/.test(t) && t.replace(/[^A-Z]/g, '').length >= t.replace(/[^A-Za-z]/g, '').length / 2;
 function featsOf(lines, names, b) {
-  const clear = n => lines.findIndex(l => far(shape(l.text), shape(n)) <= (n.length > 6 ? 1 : 0) && /^[^a-z]*$|^[A-Z][a-z]/.test(l.text));
+  const clear = n => lines.findIndex(l => far(shape(l.text), shape(n)) <= (n.length > 6 ? 1 : 0) && (inCapitals(l.text) || /^[A-Z][a-z]/.test(l.text)));
   // Second try, for a heading that was read badly or that runs into its text. It has to be in capitals, and closer to this feat than to any other.
   const caps = lines.map(l => (l.text.match(/^[^a-z]{4,}(?=$|\s+["“]?[A-Z]?[a-z])/) || [''])[0].trim().replace(/\s+[A-Z]$/, ''));
   const rough = n => { const all = caps.map((c, i) => [c ? far(shape(c), shape(n)) : 99, i]).filter(([d, i]) => d <= Math.max(1, n.length / 4) && !names.some(x => x !== n && far(shape(caps[i]), shape(x)) <= d)); return all.sort((a, b) => a[0] - b[0])[0]?.[1] ?? -1; };
@@ -253,6 +255,10 @@ const listed = new Map(Object.entries(MORE.spellClasses).map(([n, c]) => [plain(
 // Where the PDF and the open rules say the same, the clean wording of the open rules is used; otherwise the PDF decides.
 const letters = c => ['V', 'S', 'M'].filter(l => new RegExp('\\b' + l + '\\b').test(c.split('(')[0])).join(''), same = (a, b) => a.toLowerCase().replace(/one/g, '1').replace(/[^a-z0-9]/g, '') === b.toLowerCase().replace(/[^a-z0-9]/g, '');
 const agree = (a, b) => { a = tok(a); b = tok(b); return 1 - (wrong(a, b).length + wrong(b, a).length) / (a.length + b.length); };
+// A spell whose heading was not read carries a line of the text before it as its name. Its own text says which one it is.
+for (const s of all) if (!official(s) && !listed.has(plain(s.name))) {
+  const [best] = SRD.filter(o => o.level === s.level && !all.some(x => official(x) === o)).map(o => [agree(s.text, o.text), o]).sort((a, b) => b[0] - a[0]); if (best?.[0] > .7) s.name = best[1].name;
+}
 let fromPdf = [];
 const spells = all.map(s => {
   const o = official(s), out = { ...s, classes: listed.get(plain(s.name)) || [] }; if (!o) { if (/Armor Class|SPIRIT\b/.test(s.text)) out.check = [...(s.check || []), 'stat block']; return out; }
@@ -276,6 +282,7 @@ const open = wantedSubs.filter(([s, f]) => f.text && subText(s, f)); if (open.le
 const lostSubs = wantedSubs.filter(([s, f]) => !subText(s, f)?.text); if (lostSubs.length) console.log('Subclass features not found:', lostSubs.map(([s, f]) => `${f.name} (${s.name})`).join(', '));
 const lostSpells = BOOKONLY.filter(n => !hasSpell(n)); if (lostSpells.length) console.log('Spells from the books not found:', lostSpells.join(', '));
 const absent = SRD.filter(s => !all.some(x => official(x) === s)); if (absent.length) console.log('In the open rules but not found in the PDFs:', absent.map(s => s.name).join(', '));
+const strange = all.filter(s => !official(s) && !listed.has(plain(s.name))); if (strange.length) console.log('Spells under a name the script does not know:', strange.map(s => `${s.name.slice(0, 50)} (${s.source})`).join(', '));
 const flagged = [...spells, ...feats, ...subclasses.flatMap(s => s.features)].filter(s => s.check); console.log(`Written to private/rulebook.json, with ${beasts.length} beasts. ${flagged.length} entries are marked for a look at the PDF: ${flagged.map(s => s.name).join(', ')}.`);
 if (process.argv.includes('--details')) console.log('text from the PDF instead of the open rules:', fromPdf.join(', '));
 if (process.argv.includes('--details')) fs.writeFileSync(path.join(cache, 'all.json'), JSON.stringify(all));
@@ -283,5 +290,5 @@ if (process.argv.includes('--details')) fs.writeFileSync(path.join(cache, 'all.j
 const nearest = (n, lines) => { const k = shape(n), best = lines.map(l => [Math.min(far(shape(l.text), k), far(shape(l.text).slice(0, k.length), k) + 1), l]).sort((a, b) => a[0] - b[0])[0]; return best && best[0] <= k.length / 2 ? `${n}: closest is "${best[1].text.slice(0, 40)}", PDF page ${best[1].page}` : `${n}: nothing like it`; };
 const lost = raw.flatMap(b => FEATS[b.id].filter(n => !feats.some(f => f.name === n)).map(n => nearest(n, b.lines.feats))); if (lost.length) console.log('Feats not found:\n  ' + lost.join('\n  '));
 if (absent.length && absent.length < 20) console.log('Spells not found:\n  ' + absent.map(s => nearest(s.name, raw[0].lines.spells)).join('\n  '));
-const thin = subclasses.flatMap(s => s.features.filter(f => f.text && f.text.length < 60).map(f => `${f.name} (${s.name})`)); if (thin.length) console.log('Very short texts, have a look:', thin.join(', '));
+const thin = subclasses.flatMap(s => s.features.filter(f => f.text && f.text.length < 40).map(f => `${f.name} (${s.name})`)); if (thin.length) console.log('Very short texts, have a look:', thin.join(', '));
 if (process.argv.includes('--details')) { console.log(report.sort((a, b) => b[0] - a[0]).slice(0, 45).map(r => `${(r[0] * 100).toFixed(0)}% ${r[1]} ${r[2]}/${r[3]}: ${r[4]}`).join('\n')); const tally = {}; report.filter(r => r[2] < r[3] * 1.15).forEach(r => r[5].forEach(w => tally[w] = (tally[w] || 0) + 1)); console.log('slips:', Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 90).map(x => x.join(' ')).join(', ')); console.log('doubtful words:', [...spells, ...feats].flatMap(s => (s.check || []).map(w => s.name + ': ' + w)).join('; ')); const seen = {}; all.forEach(s => seen[s.name] = (seen[s.name] || 0) + 1); console.log('twice:', Object.keys(seen).filter(n => seen[n] > 1).join(', '), '| short or empty:', [...spells, ...feats].filter(s => s.text.length < 60 || s.level !== undefined && !(s.time && s.range && s.comps && s.dur)).map(s => s.name).join(', ')); }
